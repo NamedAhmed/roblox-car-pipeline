@@ -23,5 +23,5 @@ return {
 	{ "Use", BOOL, keys = { K.MouseLeftButton }, touch = true }, -- click the switch you look at, or fire while leaning out
 	{ "Lean", BOOL, keys = { K.MouseRightButton, K.ButtonL2 }, touch = true }, -- passengers: hold to lean out and aim
 	{ "Swap", BOOL, keys = { K.V }, touch = true }, -- next free seat
-	{ "Mods", BOOL, keys = { K.M }, touch = true }, -- customise the car you are in
+	{ "Mods", BOOL, keys = { K.M, K.ButtonB }, touch = true }, -- customise the car you are in
 }

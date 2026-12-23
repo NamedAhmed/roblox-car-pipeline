@@ -4,6 +4,7 @@
 local Players, RunService, RS = game:GetService("Players"), game:GetService("RunService"), game:GetService("ReplicatedStorage")
 local Kit = RS:WaitForChild("CarKit")
 local Core, Config = require(Kit:WaitForChild("Core")) :: any, require(Kit:WaitForChild("Config")) :: any
+local Smash = require(Kit:WaitForChild("Smash")) :: any -- cars against breakable things
 local S = Config.S
 local Sim = { out = {}, specs = {}, styles = {}, actions = require(Kit:WaitForChild("Actions")) :: any }
 Sim.CONTEXT = "Driving"
@@ -192,7 +193,10 @@ function Sim.step(dt: number)
 		if r then table.insert(roots, r) end
 	end
 	for _, root in roots do
-		if SERVER or RunService:GetPredictionStatus(root) ~= NONE then stepCar(root.Parent :: Model, root, dt, roots) end
+		if SERVER or RunService:GetPredictionStatus(root) ~= NONE then
+			stepCar(root.Parent :: Model, root, dt, roots)
+			if not root.Anchored then Smash.step(root, Sim.specs[(root.Parent :: Model):GetAttribute("Spec")]) end
+		end
 	end
 end
 
