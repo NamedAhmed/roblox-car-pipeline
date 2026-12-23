@@ -74,7 +74,7 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 	local out = v and Sim.out[v.root]
 	local near
 	if v then
-		Chase.cursor = Tuner.open() or (systems.ModsPanel ~= nil and systems.ModsPanel.cursor())
+		Chase.cursor = Tuner.open() or api.cursor == true or (systems.ModsPanel ~= nil and systems.ModsPanel.cursor())
 		if not workspace:GetAttribute("FreeCam") then Chase.update(dt, v, out) end -- set by tools/play.py pictures
 	else
 		near = systems.People and systems.People.near
