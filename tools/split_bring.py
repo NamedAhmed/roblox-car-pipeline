@@ -9,19 +9,19 @@ CARS=dict(
    Bonnet=dict(pivot=(0,-3.56,2.84),axis=(-1,0,0),open=52,speed=1.2),Boot=dict(pivot=(0,5.72,2.8),axis=(1,0,0),open=62,speed=1.4),
    WindowFL=dict(pivot=(-1.89,.13,2.15),axis=(0,1,0),open=18.5,speed=.5,on='DoorFL'),WindowFR=dict(pivot=(1.89,.13,2.15),axis=(0,-1,0),open=18.5,speed=.5,on='DoorFR'),
    WiperL=dict(pivot=(.745,-3.18,2.95),axis=(0,-.62,.785),open=92,speed=1.5),WiperR=dict(pivot=(-1.86,-3.1,2.93),axis=(0,-.62,.785),open=92,speed=1.5)),
-  rear=((1.1,1.9,.62),(-1.1,1.9,.62)),ride=((1.15,6.5,2.72),(-1.15,6.5,2.72))),
+  back=((1.1,1.9,.62),(-1.1,1.9,.62)),ride=((1.15,6.5,2.72),(-1.15,6.5,2.72))),
  asti=dict(id='Old',dir='asti',pre='old',
   moving=dict(DoorFL=G(1,(2.62,-2.5,1.7,62)),DoorFR=G(-1,(2.62,-2.5,1.7,62)),DoorRL=G(1,(2.7,1.12,1.7,58)),DoorRR=G(-1,(2.7,1.12,1.7,58)),
    Bonnet=dict(pivot=(0,-3.0,3.05),axis=(-1,0,0),open=50,speed=1.2),Boot=dict(pivot=(0,4.5,4.55),axis=(1,0,0),open=78,speed=1.4),WindowBack=dict(pivot=(0,4.5,4.55),axis=(1,0,0),open=0,speed=1,on='Boot'),
    **{'Window'+a+b:dict(pivot=(s*-1.9,y,2.2),axis=(0,s,0),open=17,speed=.5,on='Door'+a+b) for a,y in(('F',-.3),('R',2.2)) for b,s in(('L',1),('R',-1))}),
-  rear=((1.1,2.6,.75),(-1.1,2.6,.75)),ride=((1,3.2,4.85),(-1,3.2,4.85))), # a hatchback has no flat boot lid: people ride on the roof
+  back=((1.1,2.6,.75),(-1.1,2.6,.75)),ride=((1,3.2,4.85),(-1,3.2,4.85))), # a hatchback has no flat boot lid: people ride on the roof
 )
 C=CARS[n]; A=H+f'/../art/{C["dir"]}/'; D=json.load(open(A+n+'_parts.json')); J=D['parts']
 R=lambda p:(round(-p[0],3)+0,round(p[2],3),round(p[1],3)); vec=lambda p:'V(%g, %g, %g)'%R(p)
 def data():
-    L=['-- Written by tools/split_bring.py, do not edit by hand. The parts of this car that move, in the body\'s own studs: hinge lines, people spots, and a box round every part.','-- on: this part hangs on another one. Windows swing on a big circle, as curved side glass really does.','-- rear: seat spots, like seat in Config. ride: the panel under your feet when you stand on the back.','local V = Vector3.new','return {','\tmoving = {']
+    L=['-- Written by tools/split_bring.py, do not edit by hand. The parts of this car that move, in the body\'s own studs: hinge lines, people spots, and a box round every part.','-- on: this part hangs on another one. Windows swing on a big circle, as curved side glass really does.','-- back: seat spots, like seat in Config. ride: the panel under your feet when you stand on the back.','local V = Vector3.new','return {','\tmoving = {']
     for k,d in C['moving'].items(): L.append(f'\t\t{k} = {{ pivot = {vec(d["pivot"])}, axis = {vec(d["axis"])}, open = {d["open"]}, speed = {d["speed"]}'+(f', on = "{d["on"]}"' if 'on' in d else '')+' },')
-    L+=['\t},','\trear = { '+', '.join(map(vec,C['rear']))+' },','\tride = { '+', '.join(map(vec,C['ride']))+' },','\tbox = { -- middle, size']
+    L+=['\t},','\tback = { '+', '.join(map(vec,C['back']))+' },','\tride = { '+', '.join(map(vec,C['ride']))+' },','\tbox = { -- middle, size']
     B={}
     for v in J.values():
         if v['part']:

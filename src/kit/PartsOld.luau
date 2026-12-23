@@ -1,6 +1,6 @@
 -- Written by tools/split_bring.py, do not edit by hand. The parts of this car that move, in the body's own studs: hinge lines, people spots, and a box round every part.
 -- on: this part hangs on another one. Windows swing on a big circle, as curved side glass really does.
--- rear: seat spots, like seat in Config. ride: the panel under your feet when you stand on the back.
+-- back: seat spots, like seat in Config. ride: the panel under your feet when you stand on the back.
 local V = Vector3.new
 return {
 	moving = {
@@ -16,7 +16,7 @@ return {
 		WindowRL = { pivot = V(1.9, 2.2, 2.2), axis = V(0, 0, 1), open = 17, speed = 0.5, on = "DoorRL" },
 		WindowRR = { pivot = V(-1.9, 2.2, 2.2), axis = V(0, 0, -1), open = 17, speed = 0.5, on = "DoorRR" },
 	},
-	rear = { V(-1.1, 0.75, 2.6), V(1.1, 0.75, 2.6) },
+	back = { V(-1.1, 0.75, 2.6), V(1.1, 0.75, 2.6) },
 	ride = { V(-1, 4.85, 3.2), V(1, 4.85, 3.2) },
 	box = { -- middle, size
 		Bonnet = { V(0, 2.855, -4.766), V(4.8, 0.82, 3.71) },
