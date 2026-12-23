@@ -139,6 +139,8 @@ local function begin(p, char, v, seat)
 			local handle = q:FindFirstChild("Handle")
 			local w = handle and handle:FindFirstChildWhichIsA("JointInstance")
 			local on = w and (w.Part0 == handle and w.Part1 or w.Part0)
+			local skull = c.limbs.Head
+			if handle and skull and on ~= skull and (handle.Position - skull.Position).Magnitude < skull.Size.Y * 1.1 then on = skull end -- some face items are not joined to the head itself
 			if handle and on == c.limbs.Head then
 				table.insert(R.head, handle)
 				local top = s.eye.Y + (handle.Position.Y - on.Position.Y) + handle.Size.Y / 2
