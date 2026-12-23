@@ -23,6 +23,11 @@ Config.byId = {}
 for _, c in Config.cars do
 	Config.byId[c.id] = c
 	if c.parts then for k, v in require(script.Parent:WaitForChild(c.parts)) do c[k] = v end end -- moving, rear, ride, box: see that file
+	-- a new car needs only its axles and wheel size: people and cameras get a sensible place until you give better ones
+	local base = c.front - c.rear
+	c.seat = c.seat or V(-base * .145, .4, base * .6 - c.front)
+	if c.mate == nil then c.mate = V(-c.seat.X, c.seat.Y, c.seat.Z) end
+	c.eye = c.eye or c.seat + V(0, 3.05, -.2)
 end
 
 local M = Enum.Material
