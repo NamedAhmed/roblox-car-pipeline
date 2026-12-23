@@ -6,8 +6,8 @@ local Config = { S = 3.57 } -- studs in one metre
 -- eye, hood: camera spots. seat: where the driver sits. steer: middle and axle of the steering wheel.
 local V = Vector3.new
 Config.cars = {
-	{ id = "Skyline", spec = "Skyline", body = "skyline", front = 5.121, rear = -4.057, r = 1.064, paint = Color3.fromRGB(18, 64, 150), eye = V(1.3, 3.42, .15), hood = V(0, 3.5, -2.5), steer = { V(1.3, 2.35, -1.78), V(0, .34, .94) }, seat = V(1.3, .36, .4), mate = V(-1.3, .36, .4), key = Enum.KeyCode.One },
-	{ id = "Old", spec = "Simcade", body = "asti", front = 4.183, rear = -4.567, r = 1.077, frontYaw = 30, paint = Color3.fromRGB(150, 22, 18), eye = V(-1.285, 3.75, .8), hood = V(0, 4.1, -2.9), seat = V(-1.285, .57, .8), mate = V(1.285, .57, .8), key = Enum.KeyCode.Two },
+	{ id = "Skyline", spec = "Skyline", body = "skyline", front = 5.121, rear = -4.057, r = 1.064, paint = Color3.fromRGB(18, 64, 150), eye = V(1.3, 3.42, .15), hood = V(0, 3.5, -2.5), steer = { V(1.3, 2.35, -1.78), V(0, .34, .94) }, seat = V(1.3, .36, .4), mate = V(-1.3, .36, .4), key = Enum.KeyCode.One, sound = "turboSix" },
+	{ id = "Old", spec = "Simcade", body = "asti", front = 4.183, rear = -4.567, r = 1.077, frontYaw = 30, paint = Color3.fromRGB(150, 22, 18), eye = V(-1.285, 3.75, .8), hood = V(0, 4.1, -2.9), seat = V(-1.285, .57, .8), mate = V(1.285, .57, .8), key = Enum.KeyCode.Two, sound = "classic" },
 }
 -- how a body sits on its physics: scale, and the shift from the model's own origin to the car's centre of mass
 function Config.fit(spec, c)
