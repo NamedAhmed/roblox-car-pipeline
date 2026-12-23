@@ -10,6 +10,11 @@ local ctx = me:WaitForChild(Sim.CONTEXT)
 Hud.setContext(ctx)
 
 local current -- the car I am sitting in
+-- One file per feature in systems/. Each may have: start(api), add(v), remove(v), enter(v), leave(v), update(dt, v, out). v is a car from Visual.cars, nil when on foot.
+local api = { Sim = Sim, Visual = Visual, Chase = Chase, Fx = Fx, Hud = Hud, ctx = ctx, me = me, Config = require(RS.CarKit.Config) }
+local systems = {}
+api.systems = systems
+local function call(what, ...) for name, m in systems do if m[what] then local ok, e = xpcall(m[what], debug.traceback, ...) if not ok and not m["bad" .. what] then m["bad" .. what] = true warn(("system %s.%s: %s"):format(name, what, e)) end end end end
 -- Pressed can fire twice for one tap when Roblox replays a predicted frame, so ignore a repeat within .15 s
 local function tap(name, fn)
 	local last = 0
@@ -20,6 +25,14 @@ local function tap(name, fn)
 end
 tap("Camera", function() if current then Chase.next() end end)
 tap("Tune", function() Tuner.toggle(current and current.car:GetAttribute("Spec")) end)
+api.tap = tap
+for _, f in script.Parent:WaitForChild("systems"):GetChildren() do
+	local ok, m = pcall(require, f)
+	if ok and type(m) == "table" then systems[f.Name] = m if m.start then local good, e = xpcall(m.start, debug.traceback, api) if not good then warn("system " .. f.Name .. ": " .. e) end end else warn("system " .. f.Name .. " did not load: " .. tostring(m)) end
+end
+for _, v in Visual.cars do call("add", v) end
+table.insert(Visual.added, function(v) call("add", v) end)
+table.insert(Visual.removed, function(v) call("remove", v) end)
 -- Space is the handbrake, so the built-in jump must not throw you out of the seat
 local function jump(on)
 	local h = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
@@ -37,7 +50,10 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 	dt = math.min(dt, .1)
 	local v = mine()
 	if v ~= current then
+		if current then call("leave", current) end
+		if v then call("enter", v) end
 		current = v
+		api.current = v
 		Chase.reset()
 		jump(v == nil)
 		Tuner.set(v and v.car:GetAttribute("Spec"))
@@ -89,6 +105,7 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 		local best = 16
 		if r then for root, q in Visual.cars do local d = (root.Position - r.Position).Magnitude if d < best then best, near = d, q.car.Name end end end
 	end
+	call("update", dt, v, out)
 	Hud.update(v, out, near)
 end)
 

@@ -3,7 +3,7 @@ local RS, RunService = game:GetService("ReplicatedStorage"), game:GetService("Ru
 local Kit = RS:WaitForChild("CarKit")
 local Config, Sim = require(Kit.Config), require(RS:WaitForChild("Simulation"))
 local S = Config.S
-local Visual = { cars = {} }
+local Visual = { cars = {}, added = {}, removed = {} } -- added / removed: functions called with each dressed car
 local ray = RaycastParams.new()
 ray.CollisionGroup = "WheelRay"
 local store = Instance.new("Folder")
@@ -56,27 +56,55 @@ function Visual.add(car)
 		v.wheel = anchor("SteerHub")
 		v.wheel.CFrame = v.wheelAt
 	end
+	v.moving, v.parts = {}, {} -- parts: every mesh by its Part name, "Body" when it has none
+	for name, d in look.moving or {} do -- pivot, axis (or slide), open in degrees, speed in full swings a second. Model space, studs
+		local hub = anchor("Move" .. name)
+		local home = CFrame.new(d.pivot * k)
+		hub.CFrame = home
+		weld(body, hub)
+		local h = { hub = hub, home = home, weld = hub:FindFirstChildOfClass("Weld"), axis = d.axis and d.axis.Unit, slide = d.slide and d.slide * k, open = math.rad(d.open or 0), speed = d.speed or 2.4, now = 0, want = car:GetAttribute("Open_" .. name) or 0 }
+		v.moving[name] = h
+		car:GetAttributeChangedSignal("Open_" .. name):Connect(function() h.want = car:GetAttribute("Open_" .. name) or 0 end)
+	end
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") and not p.Name:find("^Wheel_") then
+			local on = p:GetAttribute("Part")
+			local list = v.parts[on or "Body"] or {}
+			v.parts[on or "Body"] = list
+			table.insert(list, p)
 			if p.Name == "Paint" then local sa = p:FindFirstChildOfClass("SurfaceAppearance") if sa then sa.Color = look.paint else p.Color = look.paint end end
 			if p.Name == "Glass" then table.insert(v.glass, p) end
 			if p.Name == "Tail" then table.insert(v.brake, p) end
 			if p.Name == "Inside" or p.Name == "Steer" then table.insert(v.inside, p) end
-			weld(p.Name == "Steer" and v.wheel or body, p)
+			weld(p.Name == "Steer" and v.wheel or v.moving[on] and v.moving[on].hub or body, p)
 		end
 	end
 	v.mid = mid
 	body.Parent = m
+	for _, h in v.moving do h.hub.Parent = m end
 	for _, h in v.hubs do h.Parent = m end
 	if v.wheel then v.wheel.Parent = m end
 	v.body = body
 	m.Name = car.Name
 	m.Parent = store
 	Visual.cars[root] = v
+	for _, fn in Visual.added do task.spawn(fn, v) end
+end
+-- Doors, boot, bonnet, windows: a mesh with the attribute Part = "DoorFL" hangs on that hub. The server says how far open: car attribute Open_DoorFL, 0 to 1.
+local function moveParts(dt, v)
+	for name, h in v.moving do
+		local d = h.want - h.now
+		if d ~= 0 then
+			h.now = math.abs(d) < .002 and h.want or h.now + math.clamp(d * (1 - math.exp(-9 * dt)), -h.speed * dt, h.speed * dt)
+			h.weld.C0 = h.home * (h.slide and CFrame.new(h.slide * h.now) or CFrame.fromAxisAngle(h.axis, h.open * h.now))
+		end
+	end
 end
 function Visual.remove(root)
 	local v = Visual.cars[root]
-	if v then v.model:Destroy() Visual.cars[root] = nil end
+	if v then
+		for _, fn in Visual.removed do task.spawn(fn, v) end
+	 v.model:Destroy() Visual.cars[root] = nil end
 end
 
 -- People in the seats are drawn as a still copy that rides with the drawn body, because the real one rides with the physics and would shake.
@@ -131,9 +159,16 @@ function Visual.update(dt, mine)
 			if w.Magnitude > 1e-4 then turn = CFrame.fromAxisAngle(w.Unit, w.Magnitude * dt) * turn end
 			shown = CFrame.new(at) * turn:Lerp(cf.Rotation, 1 - math.exp(-20 * dt))
 		end
+		-- at a standstill the physics still flutters by a hair: hold the picture completely still until it really moves
+		local rest = v.rest
+		if rest and (cf.Position - rest.Position).Magnitude < .03 and cf.LookVector:Dot(rest.LookVector) > .999998 and cf.UpVector:Dot(rest.UpVector) > .999998 then
+			v.calm = (v.calm or 0) + dt
+			if v.calm > .25 and v.hold then shown = v.hold elseif v.calm > .25 then v.hold = shown end
+		else v.rest, v.calm, v.hold = cf, 0, nil end
 		v.last = cf
 		v.shown = shown
 		table.insert(parts, v.body) table.insert(frames, shown * v.offset)
+		moveParts(dt, v)
 		local out = Sim.out[root]
 		local s = out and out.s
 		local spec = v.spec

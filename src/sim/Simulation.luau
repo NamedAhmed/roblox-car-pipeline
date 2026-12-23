@@ -5,7 +5,7 @@ local Players, RunService, RS = game:GetService("Players"), game:GetService("Run
 local Kit = RS:WaitForChild("CarKit")
 local Core, Config = require(Kit:WaitForChild("Core")) :: any, require(Kit:WaitForChild("Config")) :: any
 local S = Config.S
-local Sim = { out = {}, specs = {}, styles = {} }
+local Sim = { out = {}, specs = {}, styles = {}, actions = require(Kit:WaitForChild("Actions")) :: any }
 Sim.CONTEXT = "Driving"
 local SERVER = RunService:IsServer()
 local NONE = Enum.PredictionStatus.None
@@ -77,12 +77,41 @@ function Sim.driver(car: Model): Player?
 	return h and Players:GetPlayerFromCharacter(h.Parent) or nil
 end
 
+-- What parts and damage do to one car's driving. Written by the server as attributes on Root, so it is predicted like everything else.
+-- tuneA / hurtA = (power, grip, brakes) multipliers. tuneB / hurtB = (steering pull in radians, ride height in metres, spring stiffness multiplier).
+-- tuneC / hurtC = (boost multiplier, drag multiplier, flat tyres as bits: 1 FL, 2 FR, 4 RL, 8 RR). Leave an attribute out when nothing changed.
+local ONE, NEUTRAL = Vector3.one, Vector3.new(0, 0, 1)
+local made = setmetatable({}, { __mode = "k" }) :: any
+function Sim.modded(root: BasePart, spec)
+	local g = function(n) return root:GetAttribute(n) :: Vector3? end
+	local ta, ha, tb, hb, tc, hc = g("tuneA"), g("hurtA"), g("tuneB"), g("hurtB"), g("tuneC"), g("hurtC")
+	if not (ta or ha or tb or hb or tc or hc) then return spec end
+	local a = (ta or ONE) * (ha or ONE)
+	local p, q = tb or NEUTRAL, hb or NEUTRAL
+	local b = Vector3.new(p.X + q.X, p.Y + q.Y, p.Z * q.Z)
+	local r, u = tc or Vector3.new(1, 1, 0), hc or Vector3.new(1, 1, 0)
+	local c = Vector3.new(r.X * u.X, r.Y * u.Y, bit32.bor(r.Z, u.Z))
+	local m = made[root]
+	if m and m.a == a and m.b == b and m.c == c and m.from == spec and not Sim.tuned then return m.spec end
+	local o = table.clone(spec)
+	o.power, o.pull, o.ride = a.X, b.X, b.Y
+	o.tyres = table.clone(spec.tyres) o.tyres.grip *= a.Y
+	o.brakes = table.clone(spec.brakes) o.brakes.torque *= a.Z
+	o.susp = table.clone(spec.susp) o.susp.spring = { spec.susp.spring[1] * b.Z, spec.susp.spring[2] * b.Z }
+	o.aero = table.clone(spec.aero) o.aero.drag *= c.Y
+	if spec.boost then o.boost = table.clone(spec.boost) o.boost.push *= c.X end
+	o.flat = c.Z ~= 0 and c.Z or nil
+	made[root] = { a = a, b = b, c = c, from = spec, spec = o }
+	return o
+end
+
 local IDLE = Vector3.zero
 local up = Vector3.yAxis
 local function stepCar(car: Model, root: BasePart, dt: number, others)
 	local name = car:GetAttribute("Spec") :: string
 	local spec, style = Sim.specs[name], Sim.styles[name]
 	if not spec then return end
+	spec = Sim.modded(root, spec)
 	local player = Sim.driver(car)
 	local pedals, bits
 	if player and (SERVER or player == Players.LocalPlayer) then
@@ -165,24 +194,6 @@ function Sim.step(dt: number)
 	end
 end
 
-local K = Enum.KeyCode
-local BOOL, AXIS, STICK = Enum.InputActionType.Bool, Enum.InputActionType.Direction1D, Enum.InputActionType.Direction2D
--- composite = { up/right key, down/left key }. touch = driven by the on-screen buttons
-Sim.actions = {
-	{ "Throttle", AXIS, pairs = { { K.W }, { K.Up } }, keys = { K.ButtonR2 }, touch = true },
-	{ "Brake", AXIS, pairs = { { K.S }, { K.Down } }, keys = { K.ButtonL2 }, touch = true },
-	{ "Steer", AXIS, pairs = { { K.D, K.A }, { K.Right, K.Left } }, keys = {}, touch = true },
-	{ "SteerStick", STICK, keys = { K.Thumbstick1 } },
-	{ "Hand", BOOL, keys = { K.Space, K.ButtonA }, touch = true },
-	{ "Boost", BOOL, keys = { K.LeftShift, K.ButtonX }, touch = true },
-	{ "GearUp", BOOL, keys = { K.E, K.ButtonR1 }, touch = true },
-	{ "GearDown", BOOL, keys = { K.Q, K.ButtonL1 }, touch = true },
-	{ "Reset", BOOL, keys = { K.R, K.DPadUp }, touch = true },
-	{ "Door", BOOL, keys = { K.F, K.ButtonY }, touch = true },
-	{ "Camera", BOOL, keys = { K.C, K.DPadRight }, touch = true },
-	{ "Tune", BOOL, keys = { K.T } },
-	{ "Car1", BOOL, keys = { K.One } }, { "Car2", BOOL, keys = { K.Two } },
-}
 local function addInput(player: Player)
 	if player:FindFirstChild(Sim.CONTEXT) then return end
 	local c = Instance.new("InputContext")

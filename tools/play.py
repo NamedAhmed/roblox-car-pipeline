@@ -13,10 +13,16 @@ def keys(s,txt):
         if k[0] not in '+-' and k!='wait': a.append(dict(action='keyUp',key_code=k))
     return s.call('user_keyboard_input',datamodel_type='Client',actions=a)
 if __name__=='__main__':
-    s=Studio()
+    s=Studio(); s.limit=100
     for c in sys.argv[1:]:
         k,_,v=c.partition('=')
-        if k in('start','stop'): print(s.call('start_stop_play',is_start=k=='start')[:80])
+        if k in('start','stop'):
+            r=s.call('start_stop_play',is_start=k=='start')
+            if "hasn't finished" in r: # Studio's own play switch is wedged: use the test service, it still works
+                if k=='stop': s.lua('game:GetService("StudioTestService"):EndTest("stop")','Server')
+                else: s.lua('task.spawn(function() game:GetService("StudioTestService"):ExecutePlayModeAsync("t") end)','Edit')
+                time.sleep(5); r=k+' (through the test service)'
+            print(r[:110])
         elif k=='log': print('CLIENT',s.lua(LOG,'Client')[:1800]); print('SERVER',s.lua(LOG,'Server')[:1800])
         elif k=='state': print(s.lua(STATE,'Client')[:500])
         elif k=='lua': print(s.lua(v,'Client')[:6000])

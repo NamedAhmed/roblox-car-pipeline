@@ -1,4 +1,4 @@
-﻿import json,subprocess,threading,queue,time,re,os
+import json,subprocess,threading,queue,time,re,os
 HERE=os.path.dirname(os.path.abspath(__file__))
 EXE=r"~\AppData\Local\Roblox\Versions\version-f4c79f07a7ec40d0\StudioMCP.exe"
 class Studio:
@@ -8,13 +8,15 @@ class Studio:
         threading.Thread(target=lambda:[s.q.put(l) for l in s.p.stdout],daemon=True).start()
         s.rpc('initialize',{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"claude-code","version":"1"}}); s.send({"jsonrpc":"2.0","method":"notifications/initialized"}); time.sleep(2)
     def send(s,o): s.p.stdin.write((json.dumps(o)+'\n').encode()); s.p.stdin.flush()
-    def rpc(s,m,p,t=590):
+    limit=590
+    def rpc(s,m,p,t=None):
+        t=t or s.limit
         s.n+=1; i=s.n; s.send({"jsonrpc":"2.0","id":i,"method":m,"params":p}); e=time.time()+t
         while time.time()<e:
             try: r=json.loads(s.q.get(timeout=1))
             except (queue.Empty,ValueError): continue
             if r.get('id')==i and ('result' in r or 'error' in r): return r
-        raise TimeoutError(m)
+        raise TimeoutError(m+' got no answer: Studio may be stuck starting or stopping Play')
     def call(s,tool,**a):
         a['studio_id']=s.sid; r=s.rpc('tools/call',{"name":tool,"arguments":a})
         if 'error' in r: return 'ERR '+json.dumps(r['error'])

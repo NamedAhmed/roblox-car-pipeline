@@ -93,13 +93,13 @@ function Core.step(spec, style, s, b, inp, cast, dt, out)
 	local ideal = base * mu0 * G / max(vf * vf, 1) + spec.tyres.peakF * S.bite -- the most steering the front tyres can use
 	local most = lerp(lock, min(lock, ideal), S.assist)
 	local catch = S.catch * sign(rearSlip) * max(0, abs(rearSlip) - rad(S.catchFrom)) * clamp((vf - 3) / 5, 0, 1)
-	local goal = clamp(sign(s.steer) * abs(s.steer) ^ S.curve * most + catch, -lock, lock)
+	local goal = clamp(sign(s.steer) * abs(s.steer) ^ S.curve * most + catch + (spec.pull or 0) * clamp(abs(vf) / 8, 0, 1), -lock, lock)
 	s.delta = toward(s.delta, goal, rad(S.speed) * dt)
 
 	-- wheels: look down once, then solve springs and tyres in small slices
 	local tyres, sus = spec.tyres, spec.susp
 	local axleF, axleR = M * G * W.front / 2, M * G * (1 - W.front) / 2
-	local wy = W.radius - hcg
+	local wy = W.radius - hcg - (spec.ride or 0)
 	local con, count = {}, 0
 	for k = 1, 4 do
 		local front, side = k < 3, k % 2 == 1 and -1 or 1
@@ -118,7 +118,7 @@ function Core.step(spec, style, s, b, inp, cast, dt, out)
 			q.x0 = q.stat / q.spring
 			local heat = 1
 			if spec.heat then local t = s["h" .. k] heat = 1 - spec.heat.cold * clamp(1 - t, 0, 1) - spec.heat.hot * clamp(t - 1.15, 0, 1) end
-			q.mu = tyres.grip * (front and tyres.front or tyres.rear) * surf.grip * heat
+			q.mu = tyres.grip * (front and tyres.front or tyres.rear) * surf.grip * heat * (spec.flat and bit32.btest(spec.flat, 2 ^ (k - 1)) and .55 or 1)
 		end
 		q.spin = s["w" .. k]
 		con[k] = q
@@ -151,7 +151,7 @@ function Core.step(spec, style, s, b, inp, cast, dt, out)
 		local tq
 		if s.shift > 0 then tq = 0
 		elseif road > E.redline * 1.02 then tq = -E.drag * 2 -- rev limiter
-		else tq = Core.torque(spec, want) * s.gas * (boost > 0 and spec.boost.torque or 1) - E.drag * (1 - s.gas) * clamp(road / E.redline * 1.4, 0, 1) end
+		else tq = Core.torque(spec, want) * (spec.power or 1) * s.gas * (boost > 0 and spec.boost.torque or 1) - E.drag * (1 - s.gas) * clamp(road / E.redline * 1.4, 0, 1) end
 		if tq < 0 then tq *= sign(wd * ratio) end
 		local axle = tq * ratio * .9
 		for k = 1, 4 do -- springs move first so left and right see the same moment
@@ -213,6 +213,20 @@ function Core.step(spec, style, s, b, inp, cast, dt, out)
 		w += R * (dot(T, R) * h / Ix) + U * (dot(T, U) * h / Iy) + L * (dot(T, L) * h / Iz)
 	end
 
+	-- standing still: rubber sticks. The slip formula above fades to nothing near zero speed, so without this a stopped car creeps and shivers.
+	if gas < .03 and boost == 0 and count >= 3 and mag(v) < .5 and mag(w) < .35 then
+		local n = ZERO
+		for k = 1, 4 do if con[k].on then n += con[k].n end end
+		n /= mag(n)
+		local rise = dot(v, n)
+		if n.y > .8 then
+			local k = min(1, dt * 14) -- ease in over about a tenth of a second, then stick
+			local flat = v - n * rise
+			v = n * (abs(rise) < .004 and 0 or rise * .9) + (mag(flat) < .06 and ZERO or flat * (1 - k))
+			w = mag(w) < .02 and ZERO or w * (1 - k)
+			for q = 1, 4 do if con[q].on then con[q].spin *= 1 - k end end
+		end
+	end
 	-- stability help: nudge the turn rate toward what the steering asked for
 	if spec.stability > 0 and count >= 2 and vf > 4 then
 		local wish = clamp(vf * s.delta / (base + spec.under * vf * vf), -mu0 * G / vf, mu0 * G / vf)

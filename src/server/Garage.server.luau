@@ -54,6 +54,11 @@ local function spawnCar(look, cf) -- look: a row of Config.cars. cf: the spot on
 	car.Parent = folder
 	return car
 end
+-- One file per feature in systems/. Each may have: start(api), car(car) for every car that appears, step(dt) after each physics step.
+local api = { Sim = Sim, Config = Config, folder = folder, spawnCar = spawnCar }
+local systems = {}
+api.systems = systems
+local function call(what, ...) for name, m in systems do if m[what] then local ok, e = xpcall(m[what], debug.traceback, ...) if not ok and not m["bad" .. what] then m["bad" .. what] = true warn(("system %s.%s: %s"):format(name, what, e)) end end end end
 
 local spots = workspace:WaitForChild("World"):WaitForChild("Spots")
 for n, c in Config.cars do spawnCar(c, spots[tostring(n)].CFrame * CFrame.new(0, -spots[tostring(n)].Size.Y / 2, 0)) end
@@ -103,6 +108,7 @@ local function enter(player, car)
 		end
 	end
 end
+api.enter, api.leave, api.seatOf = enter, leave, seatOf
 local was = {}
 local function pressed(player, name)
 	local c = player:FindFirstChild(Sim.CONTEXT)
@@ -113,7 +119,9 @@ local function pressed(player, name)
 	was[key] = on
 	return new
 end
-RunService.PostSimulation:Connect(function()
+api.pressed = pressed -- pressed(player, action): true once per press. Each action may have one reader only
+RunService.PostSimulation:Connect(function(dt)
+	call("step", dt)
 	for _, p in Players:GetPlayers() do
 		if pressed(p, "Door") then
 			local seat = seatOf(p.Character)
@@ -133,6 +141,13 @@ local function join(p)
 end
 Players.PlayerAdded:Connect(join)
 for _, p in Players:GetPlayers() do join(p) end
+
+for _, f in script.Parent:WaitForChild("CarSystems"):GetChildren() do
+	local ok, m = pcall(require, f)
+	if ok and type(m) == "table" then systems[f.Name] = m if m.start then local good, e = xpcall(m.start, debug.traceback, api) if not good then warn("system " .. f.Name .. ": " .. e) end end else warn("system " .. f.Name .. " did not load: " .. tostring(m)) end
+end
+for _, c in folder:GetChildren() do call("car", c) end
+folder.ChildAdded:Connect(function(c) call("car", c) end)
 
 -- live tuning: only in Studio or for the owner of the place
 local tune = Instance.new("RemoteEvent")
