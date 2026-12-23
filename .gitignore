@@ -1,4 +1,4 @@
-tools/bin/
-shots/*.png
+# raw downloads and big generated art, rebuilt by tools/
+art/
 __pycache__/
-*.lock
+shots/*.png

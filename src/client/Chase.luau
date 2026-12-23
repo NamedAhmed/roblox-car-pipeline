@@ -1,62 +1,88 @@
--- Cameras: chase, far chase, bonnet, cockpit. Each car sets its own distance, height, width and laziness.
+-- Driving camera. The mouse looks around at any time, scroll zooms, and it settles back behind the car once you leave it alone.
+-- C steps through chase, bonnet and cockpit. Gamepad: right stick. Touch: drag on empty screen.
 local RS, UIS = game:GetService("ReplicatedStorage"), game:GetService("UserInputService")
 local S = require(RS:WaitForChild("CarKit"):WaitForChild("Config")).S
-local Cam = { view = 1, orbit = 0, tilt = 0, idle = 0 }
+local Cam = { view = 1, orbit = 0, tilt = 0, idle = 9, zoom = 1, cursor = false }
+local VIEWS = 3
 local ray = RaycastParams.new()
 ray.CollisionGroup = "WheelRay"
 local function wrap(a) return (a + math.pi) % (2 * math.pi) - math.pi end
-function Cam.reset() Cam.yaw = nil end
-function Cam.next() Cam.view = Cam.view % 4 + 1 Cam.yaw = nil end
+local function ease(rate, dt) return 1 - math.exp(-rate * dt) end
+local function add(dx, dy) Cam.orbit = wrap(Cam.orbit - dx) Cam.tilt -= dy Cam.idle = 0 end
+
+local active = false
+UIS.InputChanged:Connect(function(i, used)
+	if active and not used and i.UserInputType == Enum.UserInputType.MouseWheel and Cam.view == 1 then Cam.zoom = math.clamp(Cam.zoom * (1 - i.Position.Z * .12), .7, 2.4) end
+end)
+UIS.TouchMoved:Connect(function(t, used) if active and not used then add(t.Delta.X * .006, t.Delta.Y * .004) end end)
+
+function Cam.reset() Cam.yaw, Cam.slope, Cam.y, Cam.fov, Cam.pull = nil, 0, nil, nil, 0 Cam.orbit, Cam.tilt, Cam.idle = 0, 0, 9 end
+function Cam.next() Cam.view = Cam.view % VIEWS + 1 Cam.orbit, Cam.tilt, Cam.idle = 0, 0, 9 end
+function Cam.inside() return Cam.view == 3 end
+function Cam.free()
+	active = false
+	UIS.MouseBehavior, UIS.MouseIconEnabled = Enum.MouseBehavior.Default, true
+end
 function Cam.update(dt, v, out)
 	local c = workspace.CurrentCamera
 	if not v.shown then return end
+	active = true
 	c.CameraType = Enum.CameraType.Scriptable
-	local cf, q = v.shown, v.spec.camera
+	local mouse = UIS.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and not Cam.cursor -- the tuning panel needs the cursor
+	UIS.MouseBehavior = mouse and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default
+	UIS.MouseIconEnabled = not mouse
+	Cam.idle += dt
+	if mouse then
+		local d = UIS:GetMouseDelta()
+		if d.Magnitude > .5 then local k = .0032 * UIS.MouseDeltaSensitivity add(d.X * k, d.Y * k * .8) end
+	end
+	for _, i in UIS:GetGamepadState(Enum.UserInputType.Gamepad1) do
+		if i.KeyCode == Enum.KeyCode.Thumbstick2 then
+			local p = Vector2.new(i.Position.X, i.Position.Y)
+			if p.Magnitude > .15 then add(p.X * math.abs(p.X) * 3.4 * dt, -p.Y * math.abs(p.Y) * 2 * dt) end
+		end
+	end
+
+	local cf, q, look = v.shown, v.spec.camera, v.look
 	local vel = v.root.AssemblyLinearVelocity / S
 	local flat = Vector3.new(vel.X, 0, vel.Z)
 	local speed = flat.Magnitude
-	-- look around: hold right mouse, or the right stick
-	local looking = UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
-	UIS.MouseBehavior = looking and Enum.MouseBehavior.LockCurrentPosition or Enum.MouseBehavior.Default
-	if looking then
-		local d = UIS:GetMouseDelta()
-		Cam.orbit -= d.X * .006 Cam.tilt = math.clamp(Cam.tilt - d.Y * .004, -.3, .9) Cam.idle = 0
-	else
-		local stick = Vector2.zero
-		for _, i in UIS:GetGamepadState(Enum.UserInputType.Gamepad1) do if i.KeyCode == Enum.KeyCode.Thumbstick2 then stick = Vector2.new(i.Position.X, i.Position.Y) end end
-		if stick.Magnitude > .2 then Cam.orbit += (-stick.X * math.pi - Cam.orbit) * (1 - math.exp(-8 * dt)) Cam.idle = 0
-		else Cam.idle += dt if Cam.idle > .6 then local k = math.exp(-4 * dt) Cam.orbit = wrap(Cam.orbit) * k Cam.tilt *= k end end
-	end
 	local f = cf.LookVector
-	local heading = math.atan2(-f.X, -f.Z)
-	if speed > 4 and f:Dot(flat) > 0 then heading += wrap(math.atan2(-flat.X, -flat.Z) - heading) * q.slide * math.clamp((speed - 4) / 8, 0, 1) end
-	Cam.yaw = Cam.yaw or heading
-	Cam.yaw += wrap(heading - Cam.yaw) * (1 - math.exp(-q.lag * dt))
-	local fov = q.fov + q.fovSpeed * math.clamp(speed / 75, 0, 1) ^ 1.3 + (out and out.boost and out.boost > 0 and 6 or 0)
-	Cam.fov = Cam.fov and Cam.fov + (fov - Cam.fov) * (1 - math.exp(-4 * dt)) or fov
-	if Cam.view >= 3 then
-		local mid = v.offset.Position.Z -- keep the eye with the body, whatever the physics centre is
-		local at = Cam.view == 3 and CFrame.new(0, .72 * S, mid - 1.15 * S) or CFrame.new((v.spec.rightHand and .36 or -.36) * S, .56 * S, mid + (.3 - (v.spec.cabin or 0)) * S)
-		c.CFrame = cf * at * CFrame.Angles(0, Cam.orbit, 0) * CFrame.Angles(-Cam.tilt - .03, 0, 0)
-		c.FieldOfView = Cam.fov + 4
+	local close = Cam.view > 1
+	if close then Cam.orbit, Cam.tilt = math.clamp(Cam.orbit, -2.2, 2.2), math.clamp(Cam.tilt, -.7, .6) else Cam.tilt = math.clamp(Cam.tilt, -1.05, .2) end
+	-- hands off: come back round, gently. Standing still it stays where you left it, so you can look at the car.
+	if Cam.idle > 1.1 and speed > 3 then
+		local k = 1 - ease(2.6 * math.min((Cam.idle - 1.1) * 1.5, 1), dt)
+		Cam.orbit *= k Cam.tilt *= k
+	end
+	local fov = (close and 62 or q.fov) + (close and 6 or q.fovSpeed * .75) * math.clamp(speed / 70, 0, 1) + (out and out.boost and out.boost > 0 and 5 or 0)
+	Cam.fov = Cam.fov and Cam.fov + (fov - Cam.fov) * ease(3, dt) or fov
+	c.FieldOfView = Cam.fov
+
+	if close then
+		local spot = Cam.view == 3 and look.eye or look.hood
+		local at = cf * v.offset * CFrame.new(spot * v.k)
+		c.CFrame = at * CFrame.Angles(0, Cam.orbit, 0) * CFrame.Angles(Cam.tilt - (Cam.view == 3 and .09 or .02), 0, 0)
 		c.Focus = cf
 		return
 	end
-	local far = Cam.view == 2 and 1.55 or 1
-	local pull = Cam.pull or 0
-	local ax = v.lastVel and (vel - v.lastVel):Dot(f) / math.max(dt, .004) or 0
-	v.lastVel = vel
-	pull += (math.clamp(ax * .035, -.45, .6) - pull) * (1 - math.exp(-3 * dt)) -- a small push back under power, forward under braking
-	Cam.pull = pull
-	local dist, high = (q.distance * far + pull) * S, q.height * far * S
-	local rot = CFrame.Angles(0, Cam.yaw + Cam.orbit, 0) * CFrame.Angles(-Cam.tilt, 0, 0)
-	Cam.y = Cam.y and math.abs(Cam.y - cf.Y) < 20 and Cam.y + (cf.Y - Cam.y) * (1 - math.exp(-14 * dt)) or cf.Y
-	local target = Vector3.new(cf.X, Cam.y + .55 * S, cf.Z)
-	local eye = target + rot * Vector3.new(0, high - .55 * S, dist)
+
+	local heading = math.atan2(-f.X, -f.Z)
+	if speed > 4 and f:Dot(flat) > 0 then heading += wrap(math.atan2(-flat.X, -flat.Z) - heading) * q.slide * math.clamp((speed - 4) / 8, 0, 1) end
+	Cam.yaw = Cam.yaw or heading
+	Cam.yaw += wrap(heading - Cam.yaw) * ease(q.lag, dt)
+	Cam.slope = (Cam.slope or 0) + (math.asin(math.clamp(f.Y, -1, 1)) * .6 - (Cam.slope or 0)) * ease(3, dt) -- lean with the hill
+	-- the body moves up and down on its springs, the camera should not
+	Cam.y = Cam.y and math.abs(Cam.y - cf.Y) < 12 and Cam.y + (cf.Y - Cam.y) * ease(9 + speed * .25, dt) or cf.Y
+	Cam.pull += (math.clamp(speed / 70, 0, 1) * .7 - Cam.pull) * ease(1.6, dt)
+	local target = Vector3.new(cf.X, Cam.y + .62 * S, cf.Z)
+	local down = math.atan2(q.height - .55, q.distance)
+	local rot = CFrame.Angles(0, Cam.yaw + Cam.orbit, 0) * CFrame.Angles(math.clamp(Cam.slope - down + Cam.tilt, -1.35, .12), 0, 0)
+	local dist = (q.distance * Cam.zoom + Cam.pull) * S
+	local eye = target + rot * Vector3.new(0, 0, dist)
 	local hit = workspace:Raycast(target, eye - target, ray)
-	if hit then eye = hit.Position + hit.Normal * .6 end
-	c.CFrame = CFrame.lookAt(eye, target + rot * Vector3.new(0, .25 * S, -3 * S))
+	if hit then eye = hit.Position + hit.Normal * .5 end
+	c.CFrame = CFrame.lookAt(eye, target + rot * Vector3.new(0, .22 * S, 0))
 	c.Focus = CFrame.new(target)
-	c.FieldOfView = Cam.fov
 end
 return Cam

@@ -60,10 +60,11 @@ for ci = 0, N - 1, 50 do
 			local d = math.sqrt(near[k])
 			local hills = 14 + 34 * math.noise(x / 420, z / 420, 3.1) + 12 * math.noise(x / 130, z / 130, 7.7) + math.max(0, math.max(math.abs(x), math.abs(z)) - 1200) * .22
 			local pad = math.sqrt(math.max(0, math.abs(x) - PX) ^ 2 + math.max(0, math.abs(z) - PZ) ^ 2)
+			pad = math.min(pad, math.sqrt(math.max(0, math.abs(x) - 236) ^ 2 + math.max(0, math.abs(z - 480) - 170) ^ 2)) -- the photo yard, world/yard.luau
 			local h = hills
 			h = h + (0 - h) * (1 - smooth(pad / 170))
 			h = h + (high[k] - .5 * smooth((d - HALF) / 10) - h) * (1 - smooth((d - HALF - 8) / 130))
-			local under = math.abs(x) < 446 and math.abs(z) < 346
+			local under = math.abs(x) < 446 and math.abs(z) < 346 or math.abs(x) < 216 and z > 340 and z < 624
 			if under then h = -3 end
 			h -= 2 -- Roblox draws the surface half a voxel above the fill level
 			local m = d < HALF + 1 and M.Asphalt or d < HALF + 6 and M.Ground or pad < 6 and M.Ground or M.Grass
@@ -77,10 +78,14 @@ for ci = 0, N - 1, 50 do
 		task.wait()
 	end
 end
-T:SetMaterialColor(M.Asphalt, C(62, 63, 66)) T:SetMaterialColor(M.Grass, C(88, 104, 58)) T:SetMaterialColor(M.Ground, C(112, 98, 78))
+local MS = game:GetService("MaterialService")
+local mv = MS:FindFirstChild("RoadAsphalt") or Instance.new("MaterialVariant") mv.Name, mv.BaseMaterial, mv.StudsPerTile, mv.MaterialPattern = "RoadAsphalt", "Asphalt", 18, "Organic" -- 5 m scan, tools/ground.py
+mv.ColorMap, mv.NormalMap, mv.RoughnessMap = "rbxassetid://127760997988755", "rbxassetid://90314140180658", "rbxassetid://76280264951911" mv.Parent = MS
+MS:SetBaseMaterialOverride(M.Asphalt, "RoadAsphalt") -- pad and terrain road alike
+T:SetMaterialColor(M.Asphalt, C(128, 127, 125)) T:SetMaterialColor(M.Grass, C(88, 104, 58)) T:SetMaterialColor(M.Ground, C(112, 98, 78))
 
 -- pad
-P({ Name = "Pad", Size = V(900, 4, 700), Position = V(0, -2, 0), Material = "Asphalt", Color = C(74, 75, 78) })
+P({ Name = "Pad", Size = V(900, 4, 700), Position = V(0, -2, 0), Material = "Asphalt", MaterialVariant = "RoadAsphalt", Color = C(255, 255, 255) })
 W.Parent = workspace
 local lines = Instance.new("Folder") lines.Name = "Lines" lines.Parent = W
 paint(V(880, .06, 1.2), CFrame.new(0, .03, 340), nil, lines) paint(V(880, .06, 1.2), CFrame.new(0, .03, -340), nil, lines) paint(V(1.2, .06, 680), CFrame.new(-440, .03, 0), nil, lines)
@@ -124,17 +129,20 @@ end
 for i = 0, 9 do putCone(-160, 200 - i * 50) end -- slalom, 14 m apart
 for i = 0, 15 do local a = i / 16 * math.pi * 2 putCone(210 + math.cos(a) * 60, -160 + math.sin(a) * 60) end -- drift circle, 17 m radius
 local spots = Instance.new("Folder") spots.Name = "Spots" spots.Parent = W
-for i, x in { -39, -13, 13, 39 } do P({ Name = tostring(i), Size = V(8, .2, 18), Position = V(x, .1, 250), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, spots)
-	for _, s in { -9.5, 9.5 } do paint(V(.5, .06, 20), CFrame.new(x + s, .03, 250), nil, lines) end end
+for i, q in { V(0, .2, 398), V(34, .1, 318) } do P({ Name = tostring(i), Size = V(8, .2, 18), Position = q, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, spots) end
 P({ Name = "Stress", Size = V(1, .2, 1), Position = V(60, .1, 60), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, spots)
 local sp = workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation") sp.Parent = workspace
-sp.Anchored = true sp.Size = V(8, .2, 8) sp.CFrame = CFrame.new(0, .1, 285) sp.Transparency = 1 sp.CanCollide = false for _, d in sp:GetChildren() do d:Destroy() end
+sp.Anchored = true sp.Size = V(8, .2, 8) sp.CFrame = CFrame.new(-17, .1, 384) sp.Transparency = 1 sp.CanCollide = false for _, d in sp:GetChildren() do d:Destroy() end
 
 local L = game.Lighting
-L.ClockTime, L.GeographicLatitude, L.Brightness, L.ExposureCompensation, L.EnvironmentDiffuseScale, L.EnvironmentSpecularScale, L.ShadowSoftness = 15.6, 38, 2.6, 0, 1, 1, .15
-L.Ambient, L.OutdoorAmbient = C(60, 64, 72), C(98, 104, 116)
+L.ClockTime, L.GeographicLatitude, L.Brightness, L.ExposureCompensation, L.EnvironmentDiffuseScale, L.EnvironmentSpecularScale, L.ShadowSoftness = 15.5, 32, 3.1, .1, .75, 1, .1
+L.Ambient, L.OutdoorAmbient = C(60, 58, 56), C(112, 110, 108) -- neutral, or shadows and grey tarmac go blue
+for _, k in L:GetChildren() do if k:IsA("Sky") then k:Destroy() end end
+local sky = Instance.new("Sky") sky.Name = "EnvSky" sky.CelestialBodiesShown = false sky.StarCount = 0 -- photographed sky turned to match the sun, tools/sky.py
+sky.SkyboxFt = "rbxassetid://97661651603149" sky.SkyboxBk = "rbxassetid://137994762425277" sky.SkyboxLf = "rbxassetid://73661954705341" sky.SkyboxRt = "rbxassetid://140281813005420" sky.SkyboxUp = "rbxassetid://73035640215823" sky.SkyboxDn = "rbxassetid://114474176328075" sky.Parent = L
+local grade = L:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect", L) grade.Contrast, grade.Saturation, grade.TintColor = .07, -.08, C(255, 250, 243)
 pcall(function() L.LightingStyle = Enum.LightingStyle.Realistic end)
-local A = L:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere", L) A.Density, A.Offset, A.Haze, A.Glare, A.Color, A.Decay = .22, .25, .6, .1, C(196, 206, 216), C(120, 130, 142)
+local A = L:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere", L) A.Density, A.Offset, A.Haze, A.Glare, A.Color, A.Decay = .2, .2, .5, .05, C(200, 206, 212), C(130, 134, 138)
 for _, e in L:GetChildren() do if e:IsA("DepthOfFieldEffect") then e.Enabled = false elseif e:IsA("BloomEffect") then e.Intensity, e.Threshold, e.Size = .25, 1.4, 18 end end
 workspace.AuthorityMode = Enum.AuthorityMode.Server
 game:GetService("SoundService").DefaultListenerLocation = Enum.ListenerLocation.Camera -- set here only: writing it while playing freezes the client

@@ -5,8 +5,10 @@ local process = require("@lune/process")
 local Core = require("../src/kit/Core")
 local args = process.args
 local name = args[1] or "Simcade"
-local spec = require("../src/kit/vehicles/" .. name)
-local style = require("../src/kit/styles/" .. spec.style)
+local shelved = name == "Arcade" or name == "Sim" or name == "Cinematic"
+local kit = shelved and "../archive/" or "../src/kit/"
+local spec = require(kit .. "vehicles/" .. name)
+local style = require(kit .. "styles/" .. spec.style)
 local V, dot, cross, mag = vector.create, vector.dot, vector.cross, vector.magnitude
 local want, trace = {}, nil
 for k = 2, #args do

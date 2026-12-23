@@ -10,6 +10,8 @@ F+=[('ReplicatedStorage/Simulation/Client','Script','Client','require(script.Par
 F+=[('StarterPlayer/StarterPlayerScripts/Cars/'+f.split('.')[0],'LocalScript' if '.client.' in f else 'ModuleScript','',R+'client/'+f) for f in sorted(os.listdir(R+'client'))]
 F+=[('ServerScriptService/'+f.split('.')[0],'Script','',R+'server/'+f) for f in sorted(os.listdir(R+'server'))]
 s=Studio(); bad=[]
+# modules that no longer exist in src/ must not linger in the place
+s.lua('local keep={'+','.join('["'+p+'"]=true' for p,*_ in F)+'''} for _,r in {{"ReplicatedStorage/CarKit",game.ReplicatedStorage:FindFirstChild("CarKit")},{"StarterPlayer/StarterPlayerScripts/Cars",game.StarterPlayer.StarterPlayerScripts:FindFirstChild("Cars")}} do if r[2] then for _,m in r[2]:GetDescendants() do if m:IsA("LuaSourceContainer") then local p=m.Name local a=m.Parent while a~=r[2] do p=a.Name.."/"..p a=a.Parent end if not keep[r[1].."/"..p] then m:Destroy() end end end end end''')
 for p,k,ctx,f in F:
     src=open(f,encoding='utf8').read() if f.endswith('.luau') else f
     r=s.lua(f'''local at=game local P=("{p}"):split("/") for i=1,#P-1 do local n=at:FindFirstChild(P[i]) if not n then n=Instance.new("Folder") n.Name=P[i] n.Parent=at end at=n end

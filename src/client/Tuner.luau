@@ -49,6 +49,7 @@ remote.OnClientEvent:Connect(function(name, path, i, value)
 	if i then t[k][i] = value else t[k] = value end
 	if gui.Enabled and Tuner.car then show() end
 end)
+function Tuner.open() return gui.Enabled end
 function Tuner.toggle(car) gui.Enabled = not gui.Enabled and car ~= nil Tuner.car = car if gui.Enabled then show() end end
 function Tuner.set(car) if car ~= Tuner.car then Tuner.car = car if not car then gui.Enabled = false elseif gui.Enabled then show() end end end
 return Tuner

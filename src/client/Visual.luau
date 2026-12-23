@@ -18,57 +18,96 @@ local function weld(a, b)
 	b.Anchored, b.Massless, b.CanCollide, b.CanQuery, b.CanTouch = false, true, false, false, false
 	local w = Instance.new("Weld") w.Part0, w.Part1, w.C0, w.Parent = a, b, a.CFrame:ToObjectSpace(b.CFrame), b
 end
+local CORNERS = { "FL", "FR", "RL", "RR" }
 function Visual.add(car)
 	local root = car:WaitForChild("Root", 10)
 	if not root or Visual.cars[root] then return end
-	local name = car:GetAttribute("Spec")
-	local look, spec = Config.bySpec[name], Sim.specs[name]
+	local look = Config.byId[car:GetAttribute("Look")]
+	local spec = Sim.specs[look.spec]
 	local m = RS:WaitForChild("CarBodies"):WaitForChild(look.body):Clone()
-	local k = spec.wheels.base * S / (look.front - look.rear) -- stretch the whole body so its axles match the physics
+	local k, shift = Config.fit(spec, look) -- stretch the whole body so its axles match the physics
 	m:ScaleTo(k)
 	m:PivotTo(CFrame.new())
-	local a = spec.wheels.base * (1 - spec.wheels.front)
-	local v = { root = root, car = car, spec = spec, model = m, hubs = {}, x = { 0, 0, 0, 0 }, turn = { 0, 0, 0, 0 }, err = CFrame.identity, brake = {}, k = k }
-	-- the model has its wheels on y = 0 and faces -Z; move it so the axles sit where the physics has them
-	v.offset = CFrame.new(0, -spec.cg * S, -a * S + look.front * k)
+	local v = { root = root, car = car, spec = spec, look = look, model = m, hubs = {}, x = { 0, 0, 0, 0 }, turn = { 0, 0, 0, 0 }, brake = {}, inside = {}, glass = {}, riders = {}, k = k, offset = CFrame.new(shift) }
 	local body = anchor("Body")
 	local mid = {}
-	for n, id in { "FL", "FR", "RL", "RR" } do
-		local lo, hi
-		for _, p in m:GetChildren() do if p.Name == "Wheel_" .. id then local h = p.Size / 2 lo = lo and lo:Min(p.Position - h) or p.Position - h hi = hi and hi:Max(p.Position + h) or p.Position + h end end
+	local fit = spec.wheels.radius * S / (look.r * k)
+	for n, id in CORNERS do
+		-- A wheel must turn about its own true middle and lie straight on its axle, or it wobbles.
+		local tyre
+		for _, p in m:GetChildren() do if p.Name == "Wheel_" .. id and (not tyre or p.Size.Y > tyre.Size.Y) then tyre = p end end
+		local at = tyre.Position
+		mid[n] = Vector3.new(at.X, look.r * k, -(n < 3 and look.front or look.rear) * k)
 		local hub = anchor("Hub" .. id)
-		local zc = -(n < 3 and look.front or look.rear) * k
-		mid[n] = Vector3.new((lo.X + hi.X) / 2, look.r * k, zc)
 		hub.CFrame = CFrame.new(mid[n])
 		v.hubs[n] = hub
-	end
-	local fit = spec.wheels.radius * S / (look.r * k)
-	for _, p in m:GetChildren() do
-		if p:IsA("BasePart") then
-			local id = p.Name:match("^Wheel_(%u%u)$")
-			if id then
-				local n = table.find({ "FL", "FR", "RL", "RR" }, id)
-				p.Size *= Vector3.new(1, fit, fit)
-				p.Position = mid[n] + (p.Position - mid[n]) * Vector3.new(1, fit, fit)
-				weld(v.hubs[n], p)
-			else
-				if p.Name == "Paint" then local sa = p:FindFirstChildOfClass("SurfaceAppearance") if sa then sa.Color = look.paint else p.Color = look.paint end end
-				if p.Name == "Tail" then table.insert(v.brake, p) end
-				weld(body, p)
+		local straight = CFrame.Angles(0, math.rad(n < 3 and look.frontYaw or 0), 0)
+		for _, p in m:GetChildren() do
+			if p.Name == "Wheel_" .. id then
+				p.CFrame = CFrame.new(mid[n]) * straight * (CFrame.new(-at) * p.CFrame)
+				p.Size *= fit
+				weld(hub, p)
 			end
+		end
+	end
+	if look.steer then
+		local c, axle = look.steer[1] * k, look.steer[2].Unit
+		v.wheelAt = CFrame.lookAlong(c, axle)
+		v.wheel = anchor("SteerHub")
+		v.wheel.CFrame = v.wheelAt
+	end
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and not p.Name:find("^Wheel_") then
+			if p.Name == "Paint" then local sa = p:FindFirstChildOfClass("SurfaceAppearance") if sa then sa.Color = look.paint else p.Color = look.paint end end
+			if p.Name == "Glass" then table.insert(v.glass, p) end
+			if p.Name == "Tail" then table.insert(v.brake, p) end
+			if p.Name == "Inside" or p.Name == "Steer" then table.insert(v.inside, p) end
+			weld(p.Name == "Steer" and v.wheel or body, p)
 		end
 	end
 	v.mid = mid
 	body.Parent = m
 	for _, h in v.hubs do h.Parent = m end
+	if v.wheel then v.wheel.Parent = m end
 	v.body = body
-	m.Name = name
+	m.Name = car.Name
 	m.Parent = store
 	Visual.cars[root] = v
 end
 function Visual.remove(root)
 	local v = Visual.cars[root]
 	if v then v.model:Destroy() Visual.cars[root] = nil end
+end
+
+-- People in the seats are drawn as a still copy that rides with the drawn body, because the real one rides with the physics and would shake.
+function Visual.sit(player, v)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	local was = char.Archivable
+	char.Archivable = true
+	local d = char:Clone()
+	char.Archivable = was
+	local pose = {}
+	for _, j in char:GetDescendants() do if j:IsA("Motor6D") or j:IsA("AnimationConstraint") then pose[j.Parent.Name .. j.Name] = j.Transform end end
+	for _, j in d:GetDescendants() do
+		if j:IsA("LuaSourceContainer") or j:IsA("Sound") or j:IsA("BillboardGui") then j:Destroy()
+		elseif j:IsA("Motor6D") or j:IsA("AnimationConstraint") then j.Transform = pose[j.Parent.Name .. j.Name] or CFrame.identity
+		elseif j:IsA("BasePart") then j.CanCollide, j.CanQuery, j.CanTouch, j.Massless, j.LocalTransparencyModifier = false, false, false, true, 0 j.CollisionGroup = "Ghost" end
+	end
+	local h = d:FindFirstChildOfClass("Humanoid")
+	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	h.EvaluateStateMachine = false
+	d.HumanoidRootPart.Anchored = true
+	d.Name = "Rider"
+	d.Parent = store
+	local rider = { model = d, HumanoidRootPart = d.HumanoidRootPart, at = v.root.CFrame:ToObjectSpace(hrp.CFrame), v = v }
+	v.riders[player] = rider
+	return rider
+end
+function Visual.stand(player, v)
+	local r = v.riders[player]
+	if r then r.model:Destroy() v.riders[player] = nil end
 end
 
 local parts, frames = {}, {}
@@ -80,23 +119,32 @@ function Visual.update(dt, mine)
 		local cf = root.CFrame
 		local far = (cf.Position - eye).Magnitude
 		if root.Anchored and v.still and v.last == cf then continue end
-		-- when the network corrects the car, slide to the right place instead of jumping
-		if v.last then
-			local vel = root.AssemblyLinearVelocity
-			local jump = cf.Position - (v.last.Position + vel * dt)
-			if jump.Magnitude > .35 + vel.Magnitude * dt * .8 and jump.Magnitude < 30 then
-				v.err = CFrame.new(-jump) * v.err
-			end
+		-- Physics steps do not line up with drawn frames: read straight, a steady car jumps 0 to 2 steps a frame.
+		-- So the picture runs on the car's own speed and is pulled gently onto the physics. This also hides network corrections.
+		local shown = v.shown
+		if not shown or root.Anchored or (cf.Position - shown.Position).Magnitude > 14 then shown = cf
+		else
+			local w = root.AssemblyAngularVelocity
+			local at = shown.Position + root:GetVelocityAtPosition(root.Position) * dt
+			at += (cf.Position - at) * (1 - math.exp(-14 * dt))
+			local turn = shown.Rotation
+			if w.Magnitude > 1e-4 then turn = CFrame.fromAxisAngle(w.Unit, w.Magnitude * dt) * turn end
+			shown = CFrame.new(at) * turn:Lerp(cf.Rotation, 1 - math.exp(-20 * dt))
 		end
-		v.err = v.err:Lerp(CFrame.identity, 1 - math.exp(-12 * dt))
 		v.last = cf
-		local shown = CFrame.new(v.err.Position) * cf
 		v.shown = shown
 		table.insert(parts, v.body) table.insert(frames, shown * v.offset)
 		local out = Sim.out[root]
 		local s = out and out.s
 		local spec = v.spec
 		local still = root.Anchored
+		local seen = far < 160 -- cabins are half the triangles and nobody can see in from further away
+		if v.seen ~= seen then v.seen = seen for _, p in v.inside do p.Transparency = seen and 0 or 1 end end
+		if v.wheel then
+			local want = s and -s.delta * 9 or 0 -- road wheels to steering wheel, about 1.5 turns lock to lock
+			v.hand = (v.hand or 0) + (want - (v.hand or 0)) * (1 - math.exp(-18 * dt))
+			table.insert(parts, v.wheel) table.insert(frames, shown * v.offset * v.wheelAt * CFrame.Angles(0, 0, -v.hand))
+		end
 		if far < 700 then
 			for n = 1, 4 do
 				local m = v.mid[n]
@@ -123,6 +171,7 @@ function Visual.update(dt, mine)
 			end
 		end
 		v.still = still
+		for _, d in v.riders do table.insert(parts, d.HumanoidRootPart) table.insert(frames, shown * d.at) end
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end

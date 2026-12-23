@@ -31,9 +31,8 @@ local function mine()
 	local root = seat and seat.Parent and seat.Parent:FindFirstChild("Root")
 	return root and Visual.cars[root]
 end
-local wasInside = false
-local LEGS, seated = { "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" }, {}
-local HELP = { Simcade = "WASD drive   Space handbrake   C camera   R flip   T tune   F get out", Arcade = "Tap Space while turning to drift   Shift boost   C camera   R flip   T tune", Sim = "Q and E change gear   Space handbrake   C camera   R flip   T tune", Cinematic = "WASD drive   Space handbrake   C camera   R flip   T tune   F get out" }
+local LEGS, seated = { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }, {}
+local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   R flip   F get out"
 RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	dt = math.min(dt, .1)
 	local v = mine()
@@ -43,7 +42,7 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 		jump(v == nil)
 		Tuner.set(v and v.car:GetAttribute("Spec"))
 		if v then
-			local note = HELP[v.car:GetAttribute("Spec")]
+			local note = HELP
 			Hud.note = note
 			task.delay(7, function() if Hud.note == note then Hud.note = nil end end)
 		else
@@ -51,34 +50,44 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 			Fx.stop()
 			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 			workspace.CurrentCamera.FieldOfView = 70
-			game:GetService("UserInputService").MouseBehavior = Enum.MouseBehavior.Default
+			Chase.free()
 		end
 	end
 	Visual.update(dt, v)
-	local inside = v ~= nil and Chase.view == 4
-	if (inside or wasInside) and me.Character then -- your own head must not fill the cockpit view
-		for _, q in me.Character:GetDescendants() do if q:IsA("BasePart") then q.LocalTransparencyModifier = inside and 1 or 0 end end
-	end
-	wasInside = inside
-	for _, p in Players:GetPlayers() do -- seated legs hang through a real car floor, so they are not drawn
+	local inside = v ~= nil and Chase.inside()
+	for _, c in Visual.cars do local clear = inside and c == v if c.clear ~= clear then c.clear = clear for _, g in c.glass do g.LocalTransparencyModifier = clear and 1 or 0 end end end -- a real windscreen is invisible from the seat
+	for _, p in Players:GetPlayers() do
 		local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-		if h and h.SeatPart then
-			for _, n in LEGS do local l = p.Character:FindFirstChild(n) if l then l.LocalTransparencyModifier = 1 end end
-			seated[p] = true
-		elseif seated[p] then
-			seated[p] = nil
-			for _, n in LEGS do local l = p.Character and p.Character:FindFirstChild(n) if l then l.LocalTransparencyModifier = 0 end end
+		local seat = h and h.SeatPart
+		local car = seat and Visual.cars[seat.Parent:FindFirstChild("Root")]
+		local was = seated[p]
+		if was and was.car ~= car then
+			Visual.stand(p, was.car)
+			if p.Character then for _, q in p.Character:GetDescendants() do if q:IsA("BasePart") then q.LocalTransparencyModifier = 0 end end end
+			seated[p], was = nil, nil
+		end
+		if car then
+			if not was then was = { car = car, t = 0 } seated[p] = was end
+			was.t += dt
+			if was.t > .35 then -- once the sitting pose has settled
+				if not was.rider then was.rider = Visual.sit(p, car) if was.rider then was.parts = {} for _, q in was.rider.model:GetDescendants() do if q:IsA("BasePart") then table.insert(was.parts, q) end end end end
+				if was.rider then
+					for _, q in p.Character:GetDescendants() do if q:IsA("BasePart") then q.LocalTransparencyModifier = 1 end end
+					for _, q in was.parts do q.LocalTransparencyModifier = (inside and p == me or LEGS[q.Name]) and 1 or 0 end -- your own head must not fill the cockpit, and legs hang through a real car's floor
+				end
+			end
 		end
 	end
 	local out = v and Sim.out[v.root]
 	local near
 	if v then
+		Chase.cursor = Tuner.open()
 		if not workspace:GetAttribute("FreeCam") then Chase.update(dt, v, out) end -- set by tools/play.py pictures
 		Fx.update(dt, v, out)
 	else
 		local r = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
 		local best = 16
-		if r then for root, q in Visual.cars do local d = (root.Position - r.Position).Magnitude if d < best then best, near = d, q.spec.name end end end
+		if r then for root, q in Visual.cars do local d = (root.Position - r.Position).Magnitude if d < best then best, near = d, q.car.Name end end end
 	end
 	Hud.update(v, out, near)
 end)

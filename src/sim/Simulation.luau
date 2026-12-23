@@ -181,7 +181,7 @@ Sim.actions = {
 	{ "Door", BOOL, keys = { K.F, K.ButtonY }, touch = true },
 	{ "Camera", BOOL, keys = { K.C, K.DPadRight }, touch = true },
 	{ "Tune", BOOL, keys = { K.T } },
-	{ "Car1", BOOL, keys = { K.One } }, { "Car2", BOOL, keys = { K.Two } }, { "Car3", BOOL, keys = { K.Three } }, { "Car4", BOOL, keys = { K.Four } },
+	{ "Car1", BOOL, keys = { K.One } }, { "Car2", BOOL, keys = { K.Two } },
 }
 local function addInput(player: Player)
 	if player:FindFirstChild(Sim.CONTEXT) then return end
