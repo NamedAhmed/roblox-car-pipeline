@@ -45,7 +45,7 @@ local function mine()
 	return root and Visual.cars[root]
 end
 local LEGS, seated = { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }, {}
-local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   R flip   F get out"
+local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   M customise   R flip   F get out"
 RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	dt = math.min(dt, .1)
 	local v = mine()
@@ -97,7 +97,7 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 	local out = v and Sim.out[v.root]
 	local near
 	if v then
-		Chase.cursor = Tuner.open()
+		Chase.cursor = Tuner.open() or (systems.ModsPanel ~= nil and systems.ModsPanel.cursor())
 		if not workspace:GetAttribute("FreeCam") then Chase.update(dt, v, out) end -- set by tools/play.py pictures
 		Fx.update(dt, v, out)
 	else
