@@ -2,7 +2,7 @@
 local Players, RunService, RS = game:GetService("Players"), game:GetService("RunService"), game:GetService("ReplicatedStorage")
 local me = Players.LocalPlayer
 local Sim = require(RS:WaitForChild("Simulation"))
-local Visual, Chase, Fx, Hud, Tuner = require(script.Parent:WaitForChild("Visual")), require(script.Parent:WaitForChild("Chase")), require(script.Parent:WaitForChild("Fx")), require(script.Parent:WaitForChild("Hud")), require(script.Parent:WaitForChild("Tuner"))
+local Visual, Chase, Hud, Tuner = require(script.Parent:WaitForChild("Visual")), require(script.Parent:WaitForChild("Chase")), require(script.Parent:WaitForChild("Hud")), require(script.Parent:WaitForChild("Tuner"))
 local folder = workspace:WaitForChild("Cars")
 folder.ChildAdded:Connect(function(c) task.spawn(Visual.add, c) end)
 for _, c in folder:GetChildren() do task.spawn(Visual.add, c) end
@@ -11,7 +11,7 @@ Hud.setContext(ctx)
 
 local current -- the car I am sitting in
 -- One file per feature in systems/. Each may have: start(api), add(v), remove(v), enter(v), leave(v), update(dt, v, out). v is a car from Visual.cars, nil when on foot.
-local api = { Sim = Sim, Visual = Visual, Chase = Chase, Fx = Fx, Hud = Hud, ctx = ctx, me = me, Config = require(RS.CarKit.Config) }
+local api = { Sim = Sim, Visual = Visual, Chase = Chase, Hud = Hud, ctx = ctx, me = me, Config = require(RS.CarKit.Config) }
 local systems = {}
 api.systems = systems
 local function call(what, ...) for name, m in systems do if m[what] then local ok, e = xpcall(m[what], debug.traceback, ...) if not ok and not m["bad" .. what] then m["bad" .. what] = true warn(("system %s.%s: %s"):format(name, what, e)) end end end end
@@ -41,11 +41,11 @@ end
 local function mine()
 	local h = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
 	local seat = h and h.SeatPart
+	if h and not seat and current and h.Parent:GetAttribute("Swap") then return current end -- between two seats
 	local root = seat and seat.Parent and seat.Parent:FindFirstChild("Root")
 	return root and Visual.cars[root]
 end
-local LEGS, seated = { LeftLowerLeg = true, RightLowerLeg = true, LeftFoot = true, RightFoot = true }, {}
-local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   R flip   F get out"
+local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   M customise   R flip   F get out"
 RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	dt = math.min(dt, .1)
 	local v = mine()
@@ -58,12 +58,11 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 		jump(v == nil)
 		Tuner.set(v and v.car:GetAttribute("Spec"))
 		if v then
-			local note = HELP
+			local note = systems.People and systems.People.help() or HELP
 			Hud.note = note
 			task.delay(7, function() if Hud.note == note then Hud.note = nil end end)
 		else
 			Hud.note = nil
-			Fx.stop()
 			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 			workspace.CurrentCamera.FieldOfView = 70
 			Chase.free()
@@ -72,38 +71,13 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 	Visual.update(dt, v)
 	local inside = v ~= nil and Chase.inside()
 	for _, c in Visual.cars do local clear = inside and c == v if c.clear ~= clear then c.clear = clear for _, g in c.glass do g.LocalTransparencyModifier = clear and 1 or 0 end end end -- a real windscreen is invisible from the seat
-	for _, p in Players:GetPlayers() do
-		local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-		local seat = h and h.SeatPart
-		local car = seat and Visual.cars[seat.Parent:FindFirstChild("Root")]
-		local was = seated[p]
-		if was and was.car ~= car then
-			Visual.stand(p, was.car)
-			if p.Character then for _, q in p.Character:GetDescendants() do if q:IsA("BasePart") then q.LocalTransparencyModifier = 0 end end end
-			seated[p], was = nil, nil
-		end
-		if car then
-			if not was then was = { car = car, t = 0 } seated[p] = was end
-			was.t += dt
-			if was.t > .35 then -- once the sitting pose has settled
-				if not was.rider then was.rider = Visual.sit(p, car) if was.rider then was.parts = {} for _, q in was.rider.model:GetDescendants() do if q:IsA("BasePart") then table.insert(was.parts, q) end end end end
-				if was.rider then
-					for _, q in p.Character:GetDescendants() do if q:IsA("BasePart") then q.LocalTransparencyModifier = 1 end end
-					for _, q in was.parts do q.LocalTransparencyModifier = (inside and p == me or LEGS[q.Name]) and 1 or 0 end -- your own head must not fill the cockpit, and legs hang through a real car's floor
-				end
-			end
-		end
-	end
 	local out = v and Sim.out[v.root]
 	local near
 	if v then
-		Chase.cursor = Tuner.open() or api.cursor == true
+		Chase.cursor = Tuner.open() or api.cursor == true or (systems.ModsPanel ~= nil and systems.ModsPanel.cursor())
 		if not workspace:GetAttribute("FreeCam") then Chase.update(dt, v, out) end -- set by tools/play.py pictures
-		Fx.update(dt, v, out)
 	else
-		local r = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
-		local best = 16
-		if r then for root, q in Visual.cars do local d = (root.Position - r.Position).Magnitude if d < best then best, near = d, q.car.Name end end end
+		near = systems.People and systems.People.near
 	end
 	call("update", dt, v, out)
 	Hud.update(v, out, near)

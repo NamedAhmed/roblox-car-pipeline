@@ -4,7 +4,7 @@ local Acts = require(RS:WaitForChild("CarKit"):WaitForChild("CabinActs"))
 local NEAR = math.rad(3.2) -- how close to a switch you must look
 local Cabin = {}
 local api, remote, label, target, holding
-local spots, shownUntil = {}, 0
+local spots, shownUntil, was = {}, 0, false
 
 -- how: press, step, set, hold. car: only needed from outside
 function Cabin.use(name, how, amount, car) remote:FireServer(name, how or "press", amount, car) end
@@ -45,7 +45,6 @@ function Cabin.start(a)
 	label.FontFace, label.TextColor3, label.TextStrokeTransparency = Font.fromName("BuilderSans", Enum.FontWeight.Bold), Color3.fromRGB(245, 246, 247), .6
 	label.Parent = gui
 	gui.Parent = a.me:WaitForChild("PlayerGui")
-	a.tap("Use", function() press(target) end)
 	UIS.InputChanged:Connect(function(i, used)
 		if used or not target or i.UserInputType ~= Enum.UserInputType.MouseWheel then return end
 		local kind = Acts[target.name].kind
@@ -78,7 +77,7 @@ function Cabin.enter(v)
 	end
 	for _, s in v.look.cabin and v.look.cabin.switches or {} do put(s[1], s[2] * k, s.set) end
 	-- no spot given: spread the rest along the dash, measured from the driver's eye. Windows go on their door
-	local eye = v.look.eye * k
+	local eye = (v.look.eye or v.look.seat + Vector3.new(0, 3.05, -.2)) * k
 	local rest = {}
 	for name in Acts do if not done[name] then table.insert(rest, name) end end
 	table.sort(rest)
@@ -102,6 +101,9 @@ function Cabin.update(_, v)
 		if api.Chase.cursor then local m = UIS:GetMouseLocation() look = cam:ViewportPointToRay(m.X, m.Y).Direction end
 		target = find(v, look, NEAR)
 	end
+	local down = not touch and api.ctx.Use:GetState() == true
+	if down and not was then press(target) end
+	was = down
 	label.Visible = target ~= nil
 	if target then
 		local p = workspace.CurrentCamera:WorldToViewportPoint(v.shown * target.at)

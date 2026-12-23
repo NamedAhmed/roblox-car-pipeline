@@ -7,7 +7,7 @@ local FONT = Font.fromName("BuilderSans", Enum.FontWeight.Bold)
 local Menu = { open = false }
 local api, ring, scale, middle, button
 local entries, live = {}, {}
-local pick, car, thumb
+local pick, car, thumb, key, was
 local function new(class, props, parent) local o = Instance.new(class) for k, v in props do o[k] = v end o.Parent = parent return o end
 local function text(size, at)
 	return new("TextLabel", { Size = size, Position = at, AnchorPoint = Vector2.one / 2, BackgroundColor3 = Color3.fromRGB(58, 60, 64), BackgroundTransparency = 1, BorderSizePixel = 0, FontFace = FONT, TextColor3 = GREY, TextSize = 17, Text = "" }, ring)
@@ -66,14 +66,17 @@ function Menu.start(a)
 		if i ~= thumb then return end
 		if os.clock() - began < .3 then thumb = nil else Menu.hide(true) end
 	end)
-	local key = a.ctx:WaitForChild("Menu")
-	key.Pressed:Connect(function() if not Menu.open then Menu.show() end end)
-	key.Released:Connect(function() Menu.hide(true) end)
+	key = a.ctx:WaitForChild("Menu")
 end
 function Menu.leave() Menu.hide(false) end
 function Menu.update()
 	local touch = UIS.PreferredInput == Enum.PreferredInput.Touch
 	button.Visible = touch and api.current ~= nil
+	local down = key:GetState() == true -- read here, not from its events: those fire inside the predicted simulation
+	if down ~= (was or false) then
+		was = down
+		if down then Menu.show() else Menu.hide(true) end
+	end
 	if not Menu.open then return end
 	local d, dead = Vector2.zero, 45
 	if thumb then d = Vector2.new(thumb.Position.X, thumb.Position.Y) - ring.AbsolutePosition - ring.AbsoluteSize / 2

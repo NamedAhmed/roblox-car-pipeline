@@ -31,6 +31,7 @@ function Visual.add(car)
 	local v = { root = root, car = car, spec = spec, look = look, model = m, hubs = {}, x = { 0, 0, 0, 0 }, turn = { 0, 0, 0, 0 }, brake = {}, inside = {}, glass = {}, riders = {}, k = k, offset = CFrame.new(shift) }
 	local body = anchor("Body")
 	local mid = {}
+	v.wheels = { {}, {}, {}, {} } -- the car's own wheel meshes, per corner
 	local fit = spec.wheels.radius * S / (look.r * k)
 	for n, id in CORNERS do
 		-- A wheel must turn about its own true middle and lie straight on its axle, or it wobbles.
@@ -47,6 +48,7 @@ function Visual.add(car)
 				p.CFrame = CFrame.new(mid[n]) * straight * (CFrame.new(-at) * p.CFrame)
 				p.Size *= fit
 				weld(hub, p)
+				table.insert(v.wheels[n], p)
 			end
 		end
 	end
@@ -61,10 +63,16 @@ function Visual.add(car)
 		local hub = anchor("Move" .. name)
 		local home = CFrame.new(d.pivot * k)
 		hub.CFrame = home
-		weld(body, hub)
-		local h = { hub = hub, home = home, weld = hub:FindFirstChildOfClass("Weld"), axis = d.axis and d.axis.Unit, slide = d.slide and d.slide * k, open = math.rad(d.open or 0), speed = d.speed or 2.4, now = 0, want = car:GetAttribute("Open_" .. name) or 0 }
+		local h = { hub = hub, home = home, axis = d.axis and d.axis.Unit, slide = d.slide and d.slide * k, open = math.rad(d.open or 0), speed = d.speed or 2.4, now = 0, want = car:GetAttribute("Open_" .. name) or 0 }
 		v.moving[name] = h
 		car:GetAttributeChangedSignal("Open_" .. name):Connect(function() h.want = car:GetAttribute("Open_" .. name) or 0 end)
+	end
+	for name, h in v.moving do -- a door window hangs on its door
+		local on = look.moving[name].on
+		local base = v.moving[on]
+		weld(base and base.hub or body, h.hub)
+		h.weld = h.hub:FindFirstChildOfClass("Weld")
+		h.home = h.weld.C0
 	end
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") and not p.Name:find("^Wheel_") then
@@ -107,29 +115,35 @@ function Visual.remove(root)
 	 v.model:Destroy() Visual.cars[root] = nil end
 end
 
--- People in the seats are drawn as a still copy that rides with the drawn body, because the real one rides with the physics and would shake.
-function Visual.sit(player, v)
+-- People in the seats are drawn as a copy that rides with the drawn body, because the real one rides with the physics and would shake.
+-- Every limb is anchored and placed by systems/People from rig: parent, and the joint seen from both sides.
+function Visual.sit(player, v, scale)
 	local char = player.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	if not hrp then return end
+	if not (char and char:FindFirstChild("HumanoidRootPart")) then return end
 	local was = char.Archivable
 	char.Archivable = true
 	local d = char:Clone()
 	char.Archivable = was
-	local pose = {}
-	for _, j in char:GetDescendants() do if j:IsA("Motor6D") or j:IsA("AnimationConstraint") then pose[j.Parent.Name .. j.Name] = j.Transform end end
+	d:ScaleTo(d:GetScale() * scale)
+	local rig = {}
 	for _, j in d:GetDescendants() do
-		if j:IsA("LuaSourceContainer") or j:IsA("Sound") or j:IsA("BillboardGui") then j:Destroy()
-		elseif j:IsA("Motor6D") or j:IsA("AnimationConstraint") then j.Transform = pose[j.Parent.Name .. j.Name] or CFrame.identity
-		elseif j:IsA("BasePart") then j.CanCollide, j.CanQuery, j.CanTouch, j.Massless, j.LocalTransparencyModifier = false, false, false, true, 0 j.CollisionGroup = "Ghost" end
+		if j:IsA("Motor6D") and j.Part0 and j.Part1 then rig[j.Part1.Name] = { from = j.Part0.Name, a = j.C0, b = j.C1 }
+		elseif j:IsA("AnimationConstraint") and j.Attachment0 and j.Attachment1 then rig[j.Attachment1.Parent.Name] = { from = j.Attachment0.Parent.Name, a = j.Attachment0.CFrame, b = j.Attachment1.CFrame } end
+	end
+	local limbs = {}
+	for _, j in d:GetDescendants() do
+		if j:IsA("LuaSourceContainer") or j:IsA("Sound") or j:IsA("BillboardGui") or j:IsA("JointInstance") and not j.Parent.Parent:IsA("Accessory") or j:IsA("Constraint") then j:Destroy()
+		elseif j:IsA("BasePart") then
+			j.CanCollide, j.CanQuery, j.CanTouch, j.Massless, j.LocalTransparencyModifier = false, false, false, true, 0
+			j.CollisionGroup = "Ghost"
+			if j.Parent == d then j.Anchored = true limbs[j.Name] = j else j.Anchored = false end
+		end
 	end
 	local h = d:FindFirstChildOfClass("Humanoid")
-	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	h.EvaluateStateMachine = false
-	d.HumanoidRootPart.Anchored = true
+	h.DisplayDistanceType, h.EvaluateStateMachine, h.RequiresNeck, h.BreakJointsOnDeath = Enum.HumanoidDisplayDistanceType.None, false, false, false
 	d.Name = "Rider"
 	d.Parent = store
-	local rider = { model = d, HumanoidRootPart = d.HumanoidRootPart, at = v.root.CFrame:ToObjectSpace(hrp.CFrame), v = v }
+	local rider = { model = d, v = v, rig = rig, limbs = limbs }
 	v.riders[player] = rider
 	return rider
 end
@@ -146,7 +160,8 @@ function Visual.update(dt, mine)
 		if not root.Parent then Visual.remove(root) continue end
 		local cf = root.CFrame
 		local far = (cf.Position - eye).Magnitude
-		if root.Anchored and v.still and v.last == cf then continue end
+		if root.Anchored and v.still and v.last == cf and not v.redo then continue end
+		v.redo = nil
 		-- Physics steps do not line up with drawn frames: read straight, a steady car jumps 0 to 2 steps a frame.
 		-- So the picture runs on the car's own speed and is pulled gently onto the physics. This also hides network corrections.
 		local shown = v.shown
@@ -173,6 +188,7 @@ function Visual.update(dt, mine)
 		local s = out and out.s
 		local spec = v.spec
 		local still = root.Anchored
+		local st = v.stance -- { ride, camber, lift }, set by systems/Mods
 		local seen = far < 160 -- cabins are half the triangles and nobody can see in from further away
 		if v.seen ~= seen then v.seen = seen for _, p in v.inside do p.Transparency = seen and 0 or 1 end end
 		if v.wheel then
@@ -188,11 +204,14 @@ function Visual.update(dt, mine)
 				local o = shown * Vector3.new(home.X, home.Y + .35 * S, home.Z)
 				local hit = workspace:Raycast(o, -shown.UpVector * ((.35 + spec.susp.droop + spec.wheels.radius) * S), ray)
 				if hit then x = .35 + spec.wheels.radius - hit.Distance / S end
-				v.x[n] += (math.min(x, spec.susp.travel + .03) - v.x[n]) * (1 - math.exp(-45 * dt))
+				v.x[n] += (math.min(x, spec.susp.travel + .03 - (st and st.ride or 0)) - v.x[n]) * (1 - math.exp(-45 * dt))
 				if s then v.turn[n] = (v.turn[n] + s["w" .. n] * dt) % (math.pi * 2) end
 				local steer = n < 3 and s and -s.delta or 0
 				table.insert(parts, v.hubs[n])
-				table.insert(frames, shown * CFrame.new(home.X, home.Y + v.x[n] * S, home.Z) * CFrame.Angles(0, steer, 0) * CFrame.Angles(-v.turn[n], 0, 0))
+				local at = shown * CFrame.new(home.X, home.Y + v.x[n] * S, home.Z) * CFrame.Angles(0, steer, 0)
+				if st then local side = n % 2 == 1 and -1 or 1 at = shown * CFrame.new(home.X, home.Y + v.x[n] * S + st.lift, home.Z) * CFrame.Angles(0, steer, side * st.camber) end
+				table.insert(frames, at * CFrame.Angles(-v.turn[n], 0, 0))
+				if v.knuckles then table.insert(parts, v.knuckles[n]) table.insert(frames, at) end -- brake calipers: steer with the wheel, do not spin
 			end
 			local stop = out and out.brake or 0
 			if v.stop ~= (stop > .05) then
@@ -203,10 +222,10 @@ function Visual.update(dt, mine)
 			for n = 1, 4 do
 				table.insert(parts, v.hubs[n])
 				table.insert(frames, shown * v.offset * CFrame.new(v.mid[n]))
+				if v.knuckles then table.insert(parts, v.knuckles[n]) table.insert(frames, frames[#frames]) end
 			end
 		end
 		v.still = still
-		for _, d in v.riders do table.insert(parts, d.HumanoidRootPart) table.insert(frames, shown * d.at) end
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end

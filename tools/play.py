@@ -16,13 +16,17 @@ if __name__=='__main__':
     s=Studio(); s.limit=100
     for c in sys.argv[1:]:
         k,_,v=c.partition('=')
-        if k in('start','stop'):
-            r=s.call('start_stop_play',is_start=k=='start')
-            if "hasn't finished" in r: # Studio's own play switch is wedged: use the test service, it still works
-                if k=='stop': s.lua('game:GetService("StudioTestService"):EndTest("stop")','Server')
-                else: s.lua('task.spawn(function() game:GetService("StudioTestService"):ExecutePlayModeAsync("t") end)','Edit')
-                time.sleep(5); r=k+' (through the test service)'
-            print(r[:110])
+        if k=='start': # Studio's own play command can hang for good, the test service does not
+            s.limit=20; live=lambda dm: s.lua('return game:IsLoaded() and "up" or "up"',dm).strip()=='up'
+            s.lua('task.spawn(function() game:GetService("StudioTestService"):ExecutePlayModeAsync("t") end)','Edit'); ok=False
+            for _ in range(30):
+                time.sleep(2)
+                try:
+                    if live('Client') and live('Server'): ok=True; break
+                except TimeoutError: pass
+            s.limit=100; print('Game Started' if ok else 'PLAY DID NOT START')
+        elif k=='stop':
+            r=s.lua('game:GetService("StudioTestService"):EndTest("stop") return "Game Stopped"','Server'); time.sleep(4); print(r[:60])
         elif k=='log': print('CLIENT',s.lua(LOG,'Client')[:1800]); print('SERVER',s.lua(LOG,'Server')[:1800])
         elif k=='state': print(s.lua(STATE,'Client')[:500])
         elif k=='lua': print(s.lua(v,'Client')[:6000])

@@ -45,7 +45,7 @@ end
 function Lights.start(a) api = a end
 function Lights.add(v)
 	local c = { roles = {} }
-	local function role(n) c.roles[n] = c.roles[n] or { now = 0, want = 0, sa = {}, gui = {} } return c.roles[n] end
+	local function role(n) c.roles[n] = c.roles[n] or { now = 0, want = 0, sa = {}, bare = {}, gui = {} } return c.roles[n] end
 	local lo, hi = Vector3.one * 1e3, Vector3.one * -1e3
 	local head, has = nil, {}
 	for _, p in v.model:GetChildren() do
@@ -58,7 +58,10 @@ function Lights.add(v)
 		local sa = kind and p:FindFirstChildOfClass("SurfaceAppearance")
 		if sa and (kind ~= "turn" or side) then -- one mesh for both sides cannot blink on one side
 			has[kind == "turn" and (at.Z < 0 and "turnF" or "turnR") or kind] = true
-			table.insert(role(kind == "turn" and "turn" .. side or kind).sa, { sa, sa.EmissiveStrength * (kind == "tail" and .5 or 1), ON[kind] })
+			local r = role(kind == "turn" and "turn" .. side or kind)
+			local ok, mask = pcall(function() return sa.EmissiveMaskContent.Uri end)
+			if ok and mask and mask ~= "" then table.insert(r.sa, { sa, sa.EmissiveStrength * (kind == "tail" and .5 or 1), ON[kind] })
+			else table.insert(r.bare, { p, sa, p.Material, p.Color, kind == "tail" and RED or kind == "turn" and AMBER or WHITE }) end
 		end
 	end
 	v.brake = {} -- the brake glow is done here, not in Visual
@@ -108,6 +111,12 @@ function Lights.update(dt, mine, out)
 			if r.now ~= r.want then
 				r.now = math.abs(r.want - r.now) < .02 and r.want or r.now + (r.want - r.now) * ease
 				for _, s in r.sa do s[1].EmissiveStrength = s[2] + (s[3] - s[2]) * r.now end
+				for _, b in r.bare do -- no glow map: the whole lens lights up instead
+					local lit = r.now > .08
+					b[2].Parent = not lit and b[1] or nil
+					b[1].Material = lit and Enum.Material.Neon or b[3]
+					b[1].Color = lit and Color3.new():Lerp(b[5], .35 + .65 * r.now) or b[4]
+				end
 				for _, g in r.gui do g.gui.Enabled = r.now > .03 g.frame.BackgroundTransparency = 1 - r.now * .85 end
 			end
 		end
