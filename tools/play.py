@@ -1,0 +1,26 @@
+"""Small helpers for play tests. python tools/play.py start|stop|log|state|lua "<client luau>"|keys "W:2000 +D:400 -D ..." """
+import sys,time
+from studio import Studio
+LOG='local o={} for _,l in game:GetService("LogService"):GetLogHistory() do if l.messageType==Enum.MessageType.MessageError or l.messageType==Enum.MessageType.MessageWarning then local m=l.message:sub(1,260) if not table.find(o,m) then table.insert(o,m) end end end return table.concat(o,"\\n",math.max(1,#o-11),#o)'
+STATE='return game.ReplicatedStorage.Probe:Invoke()'
+def keys(s,txt):
+    a=[]
+    for t in txt.split():
+        k,_,ms=t.partition(':')
+        if k[0] in '+-': a.append(dict(action='keyDown' if k[0]=='+' else 'keyUp',key_code=k[1:]))
+        elif k!='wait': a+= [dict(action='keyDown',key_code=k)]
+        if ms: a.append(dict(action='wait',wait_time_ms=int(ms)))
+        if k[0] not in '+-' and k!='wait': a.append(dict(action='keyUp',key_code=k))
+    return s.call('user_keyboard_input',datamodel_type='Client',actions=a)
+if __name__=='__main__':
+    s=Studio()
+    for c in sys.argv[1:]:
+        k,_,v=c.partition('=')
+        if k in('start','stop'): print(s.call('start_stop_play',is_start=k=='start')[:80])
+        elif k=='log': print('CLIENT',s.lua(LOG,'Client')[:1800]); print('SERVER',s.lua(LOG,'Server')[:1800])
+        elif k=='state': print(s.lua(STATE,'Client')[:500])
+        elif k=='lua': print(s.lua(v,'Client')[:1500])
+        elif k=='server': print(s.lua(v,'Server')[:1500])
+        elif k=='keys': r=keys(s,v); print('' if 'uccess' in r else r[:200],end='')
+        elif k=='sleep': time.sleep(float(v))
+    s.close()
