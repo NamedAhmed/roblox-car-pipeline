@@ -191,10 +191,12 @@ local function fall(dt)
 		end
 	end
 end
+local function sound(name, at, s) local m = api.systems.Sound if m and m.play then m.play(name, at, s) end end
 local spark, sparkAt
 local function burst(c, h)
 	local at = c.v.shown and c.v.shown * (h.p * S) or c.v.root.CFrame * (h.p * S)
 	if (at - workspace.CurrentCamera.CFrame.Position).Magnitude > 300 then return end
+	sound("crash", at, h.s)
 	if not spark then
 		sparkAt = make("Attachment", {}, make("Part", { Name = "HitFx", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one * .1, CFrame = CFrame.identity }, bitFolder))
 		spark = make("ParticleEmitter", { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 0, Lifetime = NumberRange.new(.4, 1.3), Speed = NumberRange.new(2, 9), SpreadAngle = Vector2.new(180, 180), Drag = 3, Acceleration = V(0, -2, 0),
@@ -241,6 +243,7 @@ local function stage(c, name, old, now, loud)
 		end
 		if loud and now == 4 and b then
 			local at = v.shown and v.shown * (b.c * S) or v.root.CFrame * (b.c * S)
+			sound("glass", at, rule.lamp and 3 or 7)
 			shatter(at, v.root.AssemblyLinearVelocity * .6, rule.lamp and 8 or 26, Color3.fromRGB(190, 205, 205), .16, .45)
 		end
 		return
