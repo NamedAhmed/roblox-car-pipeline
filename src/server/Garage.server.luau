@@ -3,15 +3,18 @@ local Players, RunService, RS, Physics = game:GetService("Players"), game:GetSer
 local Kit = RS:WaitForChild("CarKit")
 local Config, Sim = require(Kit.Config), require(RS:WaitForChild("Simulation"))
 local S = Config.S
+local People = require(script.Parent:WaitForChild("CarSystems"):WaitForChild("People")) -- seats, doors, getting in and out
 local folder = workspace:FindFirstChild("Cars") or Instance.new("Folder")
 folder.Name, folder.Parent = "Cars", workspace
-for _, g in { "WheelRay", "Car", "Person", "Rider", "Ghost" } do pcall(function() Physics:RegisterCollisionGroup(g) end) end
+for _, g in { "WheelRay", "Car", "Person", "Rider", "Ghost", "Shot" } do pcall(function() Physics:RegisterCollisionGroup(g) end) end
 Physics:CollisionGroupSetCollidable("WheelRay", "Car", false)
 Physics:CollisionGroupSetCollidable("WheelRay", "Person", false)
 Physics:CollisionGroupSetCollidable("WheelRay", "Rider", false)
 -- Ghost is for drawn-only copies of people. A Humanoid keeps turning its torso solid again, so CanCollide = false is not enough.
 for _, g in { "Default", "WheelRay", "Car", "Person", "Rider", "Ghost" } do Physics:CollisionGroupSetCollidable("Ghost", g, false) end
+Physics:CollisionGroupSetCollidable("Shot", "Ghost", false) -- bullets see everything else
 Physics:CollisionGroupSetCollidable("Car", "Rider", false) -- getting in or out: you must not shove the car from inside it
+Physics:CollisionGroupSetCollidable("Default", "Rider", false) -- legs under the floor must not drag on the road
 
 local function part(props, parent)
 	local p = Instance.new("Part")
@@ -42,14 +45,7 @@ local function spawnCar(look, cf) -- look: a row of Config.cars. cf: the spot on
 	end
 	shell("Lower", 1.72, .46, W.base + 1.5, .24, 0)
 	shell("Cabin", 1.4, .52, 1.9, .7, .15)
-	local k, shift = Config.fit(spec, look)
-	for _, q in { { "DriverSeat", look.seat }, { "PassengerSeat", look.mate } } do
-		local seat = Instance.new("Seat")
-		seat.Name, seat.Size, seat.Transparency, seat.CanCollide, seat.CanTouch, seat.Massless, seat.CollisionGroup = q[1], Vector3.new(1.4, .4, 1.4), 1, false, false, true, "Car"
-		seat.CFrame = root.CFrame * CFrame.new(q[2] * k + shift)
-		seat.Parent = car
-		local c = Instance.new("WeldConstraint") c.Part0, c.Part1, c.Parent = root, seat, seat
-	end
+	People.build(car, root, look, spec)
 	Sim.write(root, specName, require(Kit.Core).state(spec, Sim.styles[specName]))
 	car.Parent = folder
 	return car
@@ -69,46 +65,6 @@ local function person(char)
 	for _, p in char:GetDescendants() do tag(p) end
 	char.DescendantAdded:Connect(tag)
 end
-local function group(char, name) for _, p in char:GetDescendants() do if p:IsA("BasePart") then p.CollisionGroup = name end end end
-local function seatOf(char) local h = char and char:FindFirstChildOfClass("Humanoid") return h and h.SeatPart, h end
-local SEATED = .72 -- blocky avatars are about twice as wide as a real car seat, so they ride a little smaller
-local function leave(player)
-	local char = player.Character
-	local seat, h = seatOf(char)
-	if not seat then return end
-	h:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
-	local root = seat.Parent:FindFirstChild("Root")
-	local side = root and root.CFrame:PointToObjectSpace(seat.Position).X < 0 and -1 or 1
-	h.Sit = false
-	task.delay(.35, function() if char.Parent and not h.SeatPart then group(char, "Person") end end)
-	task.wait()
-	if char.Parent then char:ScaleTo(1) end
-	if not root or not char.Parent then return end
-	for _, x in { side, -side } do -- step out on your own side, or the other one if something is in the way
-		local at = root.CFrame * CFrame.new(x * 1.75 * S, 2, 0)
-		if not workspace:Raycast(root.Position, at.Position - root.Position, (function() local q = RaycastParams.new() q.CollisionGroup = "WheelRay" return q end)()) or x == -side then
-			char:PivotTo(CFrame.new(at.Position) * CFrame.Angles(0, math.atan2(-root.CFrame.LookVector.X, -root.CFrame.LookVector.Z), 0))
-			break
-		end
-	end
-end
-local function enter(player, car)
-	local char = player.Character
-	local seat, h = seatOf(char)
-	if not h or h.Health <= 0 or not car then return end
-	if seat then leave(player) task.wait(.1) end
-	for _, n in { "DriverSeat", "PassengerSeat" } do
-		local st = car:FindFirstChild(n)
-		if st and not st.Occupant then
-			h:SetStateEnabled(Enum.HumanoidStateType.Jumping, false) -- Space is the handbrake, not a way out of the seat
-			group(char, "Rider")
-			char:ScaleTo(SEATED)
-			st:Sit(h)
-			return
-		end
-	end
-end
-api.enter, api.leave, api.seatOf = enter, leave, seatOf
 local was = {}
 local function pressed(player, name)
 	local c = player:FindFirstChild(Sim.CONTEXT)
@@ -123,16 +79,7 @@ api.pressed = pressed -- pressed(player, action): true once per press. Each acti
 RunService.PostSimulation:Connect(function(dt)
 	call("step", dt)
 	for _, p in Players:GetPlayers() do
-		if pressed(p, "Door") then
-			local seat = seatOf(p.Character)
-			if seat then task.spawn(leave, p) else
-				local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-				local best, d = nil, 16
-				for _, car in folder:GetChildren() do local q = r and car.PrimaryPart and (car.PrimaryPart.Position - r.Position).Magnitude if q and q < d then best, d = car, q end end
-				if best then task.spawn(enter, p, best) end
-			end
-		end
-		for n, c in Config.cars do if pressed(p, "Car" .. n) then local car = folder:FindFirstChild(c.id) if car then task.spawn(enter, p, car) end end end
+		for n, c in Config.cars do if pressed(p, "Car" .. n) then local car = folder:FindFirstChild(c.id) if car then task.spawn(api.enter, p, car) end end end
 	end
 end)
 local function join(p)

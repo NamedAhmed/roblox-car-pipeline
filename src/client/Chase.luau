@@ -86,13 +86,13 @@ function Cam.update(dt, v, out)
 	c.FieldOfView = Cam.fov
 
 	if close then
-		local spot = view.inside and Cam.eye or view.at(v.look)
+		local spot = view.at(v.look)
 		local h, k = view.head, own.shake or view.shake
 		-- the head is thrown away from the push, and the driver leans and looks into the corner
 		local yaw = -v.root.AssemblyAngularVelocity:Dot(cf.UpVector)
 		Cam.lean += (math.clamp(yaw * .05 * fast ^ .5, -.07, .07) * F.weight - Cam.lean) * ease(4, dt)
 		local head = V(-g.X * .022, -math.abs(g.Z) * .006, g.Z * .04) * h + m.move * k
-		local at = cf * v.offset * CFrame.new(spot * v.k + head * S)
+		local at = view.inside and Cam.eye and cf * CFrame.new(Cam.eye + head * S) or cf * v.offset * CFrame.new(spot * v.k + head * S) -- Cam.eye: set by People for every seat but the driver's, in the car's own space
 		c.CFrame = at * CFrame.Angles(0, Cam.orbit - Cam.lean * h, 0) * CFrame.Angles(Cam.tilt - (own.tip or view.tip) + g.Z * .016 * h + m.turn.X * k, m.turn.Y * k, m.turn.Z * k - g.X * .026 * h)
 		c.Focus = cf
 		return
