@@ -80,28 +80,30 @@ end
 -- What parts and damage do to one car's driving. Written by the server as attributes on Root, so it is predicted like everything else.
 -- tuneA / hurtA = (power, grip, brakes) multipliers. tuneB / hurtB = (steering pull in radians, ride height in metres, spring stiffness multiplier).
 -- tuneC / hurtC = (boost multiplier, drag multiplier, flat tyres as bits: 1 FL, 2 FR, 4 RL, 8 RR). Leave an attribute out when nothing changed.
+-- hurtD = how far bent wheels shake the steering, in radians.
 local ONE, NEUTRAL = Vector3.one, Vector3.new(0, 0, 1)
 local made = setmetatable({}, { __mode = "k" }) :: any
 function Sim.modded(root: BasePart, spec)
 	local g = function(n) return root:GetAttribute(n) :: Vector3? end
 	local ta, ha, tb, hb, tc, hc = g("tuneA"), g("hurtA"), g("tuneB"), g("hurtB"), g("tuneC"), g("hurtC")
-	if not (ta or ha or tb or hb or tc or hc) then return spec end
+	local hd = root:GetAttribute("hurtD") :: number?
+	if not (ta or ha or tb or hb or tc or hc or hd) then return spec end
 	local a = (ta or ONE) * (ha or ONE)
 	local p, q = tb or NEUTRAL, hb or NEUTRAL
 	local b = Vector3.new(p.X + q.X, p.Y + q.Y, p.Z * q.Z)
 	local r, u = tc or Vector3.new(1, 1, 0), hc or Vector3.new(1, 1, 0)
 	local c = Vector3.new(r.X * u.X, r.Y * u.Y, bit32.bor(r.Z, u.Z))
 	local m = made[root]
-	if m and m.a == a and m.b == b and m.c == c and m.from == spec and not Sim.tuned then return m.spec end
+	if m and m.a == a and m.b == b and m.c == c and m.d == hd and m.from == spec and not Sim.tuned then return m.spec end
 	local o = table.clone(spec)
-	o.power, o.pull, o.ride = a.X, b.X, b.Y
+	o.power, o.pull, o.ride, o.wobble = a.X, b.X, b.Y, hd
 	o.tyres = table.clone(spec.tyres) o.tyres.grip *= a.Y
 	o.brakes = table.clone(spec.brakes) o.brakes.torque *= a.Z
 	o.susp = table.clone(spec.susp) o.susp.spring = { spec.susp.spring[1] * b.Z, spec.susp.spring[2] * b.Z }
 	o.aero = table.clone(spec.aero) o.aero.drag *= c.Y
 	if spec.boost then o.boost = table.clone(spec.boost) o.boost.push *= c.X end
 	o.flat = c.Z ~= 0 and c.Z or nil
-	made[root] = { a = a, b = b, c = c, from = spec, spec = o }
+	made[root] = { a = a, b = b, c = c, d = hd, from = spec, spec = o }
 	return o
 end
 
