@@ -129,7 +129,7 @@ end
 for i = 0, 9 do putCone(-160, 200 - i * 50) end -- slalom, 14 m apart
 for i = 0, 15 do local a = i / 16 * math.pi * 2 putCone(210 + math.cos(a) * 60, -160 + math.sin(a) * 60) end -- drift circle, 17 m radius
 local spots = Instance.new("Folder") spots.Name = "Spots" spots.Parent = W
-for i, q in { V(0, .2, 398), V(34, .1, 318) } do P({ Name = tostring(i), Size = V(8, .2, 18), Position = q, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, spots) end
+for i, q in { V(0, .2, 398), V(34, .1, 318), V(-34, .1, 318), V(-68, .1, 318), V(68, .1, 318) } do P({ Name = tostring(i), Size = V(8, .2, 18), Position = q, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, spots) end
 P({ Name = "Stress", Size = V(1, .2, 1), Position = V(60, .1, 60), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, spots)
 local sp = workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation") sp.Parent = workspace
 sp.Anchored = true sp.Size = V(8, .2, 8) sp.CFrame = CFrame.new(-17, .1, 384) sp.Transparency = 1 sp.CanCollide = false for _, d in sp:GetChildren() do d:Destroy() end
