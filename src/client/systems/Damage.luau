@@ -12,24 +12,41 @@ local V, clamp = Vector3.new, math.clamp
 local phone = Input.TouchEnabled and not Input.MouseEnabled
 local NEAR = phone and 45 or 90 -- studs from the camera where metal is really bent
 local MESHES = phone and 12 or 70 -- how many panels may be bendable at once
+local AHEAD = phone and 6 or 24 -- how many of them may be loaded before anything is hit
 local SLICE = phone and .001 or .0015 -- seconds of bending work a frame
 local SKIP = { Steer = true, Glass = true } -- mesh names that never dent
+local RANK = { Paint = 1, Chrome = 2, Trim = 3, Head = 4, Tail = 4, Under = 6, Inside = 7 } -- memory for bendable metal is short: what you see most comes first
 local LAMPS = { Head = { "HeadL", "HeadR" }, Tail = { "TailL", "TailR" } } -- a lamp mesh without a part name stands for both sides
-local GRIME = Color3.new(.2, .18, .16) -- what scraped paint fades to
+local GRIME = Color3.new(.38, .35, .32) -- what scraped paint fades to
 local cars, base, used, plain = {}, {}, 0, false
+local worker, job
 Damage.stats = { bent = 0, slice = 0, wait = 0 } -- longest slice in ms, for tests
 
 local function make(class, props, parent) local o = Instance.new(class) for k, x in props do o[k] = x end o.Parent = parent return o end
 
--- loads one panel so its points can move. Slow parts are spread over frames
-local function load(c, q)
-	if q.busy or q.em or q.failed or plain or used >= MESHES then return end
+local function drop(q) q.em:Destroy() if q.part then q.part:Destroy() end q.em, q.part, q.pos, q.done = nil, nil, nil, 0 used -= 1 end
+-- room is short: let go of a panel that is only loaded in case it gets hit
+local function spareOne()
+	for _, c in cars do for n = #c.panels, 1, -1 do local q = c.panels[n] if q.em and not q.worn and not (job and job[2] == q) and not q.due then drop(q) return true end end end
+	return false
+end
+-- loads one panel so its points can move. Slow parts are spread over frames. hit: it must bend now, so it may push out one that is only waiting
+local function load(c, q, hit)
+	q.due = hit or q.due -- it will be bent: keep it
+	if q.busy or q.em or q.failed or plain then return end
+	if used >= MESHES and not (hit and spareOne()) then return end
 	q.busy = true
 	used += 1
-	local ok, e = pcall(function() return AssetService:CreateEditableMeshAsync(q.p.MeshContent) end)
+	local ok, e
+	for _ = 1, hit and 8 or 1 do -- out of memory: make room and try again
+		ok, e = pcall(function() return AssetService:CreateEditableMeshAsync(q.p.MeshContent) end)
+		if ok and e or plain or not hit or not spareOne() then break end
+		task.wait()
+	end
 	if not ok or not e then
 		used -= 1
-		q.failed, q.busy = true, nil
+		q.failed, q.busy = hit, nil
+		if hit and q.p.Name == "Inside" and not q.p:GetAttribute("Part") then q.p.Transparency = 1 end -- better no engine bay than one sticking out of the crushed nose
 		if tostring(e):find("not accessible") then plain = true end
 		Damage.stats.error = tostring(e):sub(1, 120)
 		return
@@ -114,7 +131,6 @@ local function bend(c, q)
 	end
 	q.done = #c.hits
 end
-local worker, job
 local function work()
 	local t = clock()
 	stop = t + SLICE
@@ -142,11 +158,15 @@ local function wanted(c, all) -- load what the hits reach, or everything for the
 	if plain or c.loading then return end
 	c.loading = true
 	task.spawn(function()
-		for _, q in c.panels do
-			if c.gone then break end
-			local need = all and q.p.Name ~= "Inside" -- cabin and engine bay only when a hit reaches them
-			for k = 1, #c.hits do if need then break end local h = c.hits[k] local _, reach = Harm.field(h) need = Harm.gap(h.p, q.box) <= reach end
-			if need and not q.em and not q.failed then load(c, q) task.wait() end
+		local function reached(q) for k = 1, #c.hits do local h = c.hits[k] local _, reach = Harm.field(h) if Harm.gap(h.p, q.box) <= reach then return true end end return false end
+		local seen = -1
+		while seen ~= #c.hits and not c.gone do -- what was hit first, and again when another hit came in meanwhile
+			seen = #c.hits
+			for _, q in c.panels do if c.gone then break end if not q.failed and reached(q) then q.due = true if not q.em then load(c, q, true) task.wait() end end end
+		end
+		for _, q in all and c.panels or {} do -- cabin and engine bay only when a hit reaches them
+			if c.gone or used >= AHEAD then break end
+			if q.p.Name ~= "Inside" and not q.em and not q.failed then load(c, q, false) task.wait() end
 		end
 		c.loading = nil
 	end)
@@ -384,6 +404,11 @@ function Damage.add(v)
 		end
 		if not SKIP[p.Name] then table.insert(c.panels, q) end
 	end
+	table.sort(c.panels, function(a, b) -- whole body before single parts, big before small
+		local x, y = RANK[a.p.Name] or 5, RANK[b.p.Name] or 5
+		if x ~= y then return x < y end
+		return a.p.Size.Magnitude > b.p.Size.Magnitude
+	end)
 	cars[v] = c
 	local car = v.car
 	for name in parts do
