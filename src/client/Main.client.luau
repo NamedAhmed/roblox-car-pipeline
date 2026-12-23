@@ -97,7 +97,7 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 	local out = v and Sim.out[v.root]
 	local near
 	if v then
-		Chase.cursor = Tuner.open()
+		Chase.cursor = Tuner.open() or api.cursor == true
 		if not workspace:GetAttribute("FreeCam") then Chase.update(dt, v, out) end -- set by tools/play.py pictures
 		Fx.update(dt, v, out)
 	else

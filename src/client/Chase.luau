@@ -36,7 +36,7 @@ function Cam.update(dt, v, out)
 		local d = UIS:GetMouseDelta()
 		if d.Magnitude > .5 then local k = .0032 * UIS.MouseDeltaSensitivity add(d.X * k, d.Y * k * .8) end
 	end
-	for _, i in UIS:GetGamepadState(Enum.UserInputType.Gamepad1) do
+	for _, i in Cam.cursor and {} or UIS:GetGamepadState(Enum.UserInputType.Gamepad1) do
 		if i.KeyCode == Enum.KeyCode.Thumbstick2 then
 			local p = Vector2.new(i.Position.X, i.Position.Y)
 			if p.Magnitude > .15 then add(p.X * math.abs(p.X) * 3.4 * dt, -p.Y * math.abs(p.Y) * 2 * dt) end

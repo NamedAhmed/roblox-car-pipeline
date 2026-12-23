@@ -14,6 +14,8 @@ function Config.fit(spec, c)
 	local k = spec.wheels.base * Config.S / (c.front - c.rear)
 	return k, Vector3.new(0, -spec.cg * Config.S, -spec.wheels.base * (1 - spec.wheels.front) * Config.S + c.front * k)
 end
+local Cabins = require(script.Parent:WaitForChild("Cabins")) -- lamp and switch spots per body. A row may hold its own `cabin` instead
+for _, c in Config.cars do c.cabin = c.cabin or Cabins[c.body] end
 Config.byId = {}
 for _, c in Config.cars do Config.byId[c.id] = c end
 

@@ -20,7 +20,7 @@ return {
 	{ "Left", BOOL, keys = { K.Z, K.DPadLeft }, touch = true }, { "Right", BOOL, keys = { K.X, K.DPadRight }, touch = true }, { "Hazard", BOOL, keys = { K.B } },
 	{ "Horn", BOOL, keys = { K.G, K.ButtonL3 }, touch = true },
 	{ "Menu", BOOL, keys = { K.T, K.DPadDown }, touch = true }, -- hold for the wheel menu
-	{ "Use", BOOL, keys = { K.MouseLeftButton }, touch = true }, -- click the switch you look at, or fire while leaning out
+	{ "Use", BOOL, keys = { K.MouseLeftButton, K.ButtonB }, touch = true }, -- click the switch you look at, or fire while leaning out
 	{ "Lean", BOOL, keys = { K.MouseRightButton, K.ButtonL2 }, touch = true }, -- passengers: hold to lean out and aim
 	{ "Swap", BOOL, keys = { K.V }, touch = true }, -- next free seat
 	{ "Mods", BOOL, keys = { K.M }, touch = true }, -- customise the car you are in
