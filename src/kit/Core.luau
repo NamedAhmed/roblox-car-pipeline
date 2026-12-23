@@ -93,7 +93,7 @@ function Core.step(spec, style, s, b, inp, cast, dt, out)
 	local ideal = base * mu0 * G / max(vf * vf, 1) + spec.tyres.peakF * S.bite -- the most steering the front tyres can use
 	local most = lerp(lock, min(lock, ideal), S.assist)
 	local catch = S.catch * sign(rearSlip) * max(0, abs(rearSlip) - rad(S.catchFrom)) * clamp((vf - 3) / 5, 0, 1)
-	local goal = clamp(sign(s.steer) * abs(s.steer) ^ S.curve * most + catch + (spec.pull or 0) * clamp(abs(vf) / 8, 0, 1), -lock, lock)
+	local goal = clamp(sign(s.steer) * abs(s.steer) ^ S.curve * most + catch + ((spec.pull or 0) + (spec.wobble and spec.wobble * (sin(b.pos.x * 1.3) + sin(b.pos.z * 1.3)) * .5 or 0)) * clamp(abs(vf) / 8, 0, 1), -lock, lock)
 	s.delta = toward(s.delta, goal, rad(S.speed) * dt)
 
 	-- wheels: look down once, then solve springs and tyres in small slices
