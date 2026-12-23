@@ -61,10 +61,16 @@ function Visual.add(car)
 		local hub = anchor("Move" .. name)
 		local home = CFrame.new(d.pivot * k)
 		hub.CFrame = home
-		weld(body, hub)
-		local h = { hub = hub, home = home, weld = hub:FindFirstChildOfClass("Weld"), axis = d.axis and d.axis.Unit, slide = d.slide and d.slide * k, open = math.rad(d.open or 0), speed = d.speed or 2.4, now = 0, want = car:GetAttribute("Open_" .. name) or 0 }
+		local h = { hub = hub, home = home, axis = d.axis and d.axis.Unit, slide = d.slide and d.slide * k, open = math.rad(d.open or 0), speed = d.speed or 2.4, now = 0, want = car:GetAttribute("Open_" .. name) or 0 }
 		v.moving[name] = h
 		car:GetAttributeChangedSignal("Open_" .. name):Connect(function() h.want = car:GetAttribute("Open_" .. name) or 0 end)
+	end
+	for name, h in v.moving do -- a door window hangs on its door
+		local on = look.moving[name].on
+		local base = v.moving[on]
+		weld(base and base.hub or body, h.hub)
+		h.weld = h.hub:FindFirstChildOfClass("Weld")
+		h.home = h.weld.C0
 	end
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") and not p.Name:find("^Wheel_") then
