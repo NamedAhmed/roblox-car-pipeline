@@ -61,7 +61,7 @@ function Cam.update(dt, v, out)
 
 	if close then
 		local spot = Cam.view == 3 and look.eye or look.hood
-		local at = cf * v.offset * CFrame.new(spot * v.k)
+		local at = Cam.view == 3 and Cam.eye and cf * CFrame.new(Cam.eye) or cf * v.offset * CFrame.new(spot * v.k) -- Cam.eye: set by People for every seat but the driver's
 		c.CFrame = at * CFrame.Angles(0, Cam.orbit, 0) * CFrame.Angles(Cam.tilt - (Cam.view == 3 and .09 or .02), 0, 0)
 		c.Focus = cf
 		return

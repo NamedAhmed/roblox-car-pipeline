@@ -58,11 +58,11 @@ function Hud.update(v, out, near)
 	local driving = v ~= nil
 	local touch = UIS.PreferredInput == Enum.PreferredInput.Touch
 	dash.Visible = driving
-	pad.Visible = driving and touch
+	pad.Visible = driving and touch and not Hud.passenger
 	dash.AnchorPoint, dash.Position = touch and Vector2.new(.5, 0) or Vector2.new(1, 1), touch and UDim2.new(.5, 0, 0, 14) or UDim2.new(1, -36, 1, -32)
 	scale.Scale = touch and .7 or 1
 	hint.Visible = Hud.note ~= nil or (not driving and near ~= nil)
-	hint.Text = Hud.note or (near and "F  Drive the " .. near or "")
+	hint.Text = Hud.note or near or ""
 	if not (driving and out and out.s) then return end
 	local s, spec = out.s, v.spec
 	speed.Text = tostring(math.floor(math.abs(out.vf) * 3.6 + .5))

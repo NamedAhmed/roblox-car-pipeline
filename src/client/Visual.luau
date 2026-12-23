@@ -107,29 +107,35 @@ function Visual.remove(root)
 	 v.model:Destroy() Visual.cars[root] = nil end
 end
 
--- People in the seats are drawn as a still copy that rides with the drawn body, because the real one rides with the physics and would shake.
-function Visual.sit(player, v)
+-- People in the seats are drawn as a copy that rides with the drawn body, because the real one rides with the physics and would shake.
+-- Every limb is anchored and placed by systems/People from rig: parent, and the joint seen from both sides.
+function Visual.sit(player, v, scale)
 	local char = player.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	if not hrp then return end
+	if not (char and char:FindFirstChild("HumanoidRootPart")) then return end
 	local was = char.Archivable
 	char.Archivable = true
 	local d = char:Clone()
 	char.Archivable = was
-	local pose = {}
-	for _, j in char:GetDescendants() do if j:IsA("Motor6D") or j:IsA("AnimationConstraint") then pose[j.Parent.Name .. j.Name] = j.Transform end end
+	d:ScaleTo(d:GetScale() * scale)
+	local rig = {}
 	for _, j in d:GetDescendants() do
-		if j:IsA("LuaSourceContainer") or j:IsA("Sound") or j:IsA("BillboardGui") then j:Destroy()
-		elseif j:IsA("Motor6D") or j:IsA("AnimationConstraint") then j.Transform = pose[j.Parent.Name .. j.Name] or CFrame.identity
-		elseif j:IsA("BasePart") then j.CanCollide, j.CanQuery, j.CanTouch, j.Massless, j.LocalTransparencyModifier = false, false, false, true, 0 j.CollisionGroup = "Ghost" end
+		if j:IsA("Motor6D") and j.Part0 and j.Part1 then rig[j.Part1.Name] = { from = j.Part0.Name, a = j.C0, b = j.C1 }
+		elseif j:IsA("AnimationConstraint") and j.Attachment0 and j.Attachment1 then rig[j.Attachment1.Parent.Name] = { from = j.Attachment0.Parent.Name, a = j.Attachment0.CFrame, b = j.Attachment1.CFrame } end
+	end
+	local limbs = {}
+	for _, j in d:GetDescendants() do
+		if j:IsA("LuaSourceContainer") or j:IsA("Sound") or j:IsA("BillboardGui") or j:IsA("JointInstance") and not j.Parent.Parent:IsA("Accessory") or j:IsA("Constraint") then j:Destroy()
+		elseif j:IsA("BasePart") then
+			j.CanCollide, j.CanQuery, j.CanTouch, j.Massless, j.LocalTransparencyModifier = false, false, false, true, 0
+			j.CollisionGroup = "Ghost"
+			if j.Parent == d then j.Anchored = true limbs[j.Name] = j else j.Anchored = false end
+		end
 	end
 	local h = d:FindFirstChildOfClass("Humanoid")
-	h.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	h.EvaluateStateMachine = false
-	d.HumanoidRootPart.Anchored = true
+	h.DisplayDistanceType, h.EvaluateStateMachine, h.RequiresNeck, h.BreakJointsOnDeath = Enum.HumanoidDisplayDistanceType.None, false, false, false
 	d.Name = "Rider"
 	d.Parent = store
-	local rider = { model = d, HumanoidRootPart = d.HumanoidRootPart, at = v.root.CFrame:ToObjectSpace(hrp.CFrame), v = v }
+	local rider = { model = d, v = v, rig = rig, limbs = limbs }
 	v.riders[player] = rider
 	return rider
 end
@@ -206,7 +212,6 @@ function Visual.update(dt, mine)
 			end
 		end
 		v.still = still
-		for _, d in v.riders do table.insert(parts, d.HumanoidRootPart) table.insert(frames, shown * d.at) end
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
