@@ -1,5 +1,5 @@
 -- Hold T, D-pad down or the touch button: a ring of the less common actions. Point with mouse, right stick or thumb, let go to use.
--- Other features, in start: task.defer(function() api.systems.CabinMenu.add({ name, order, shown = function(v, seat), state = function(v), use = function(v), outside }) end)
+-- Other features, in start: task.defer(function() api.systems.CabinMenu.entry({ name, order, shown = function(v, seat), state = function(v), use = function(v), outside }) end)
 -- v is the car you sit in (seat = seat name), or with outside = true one you stand beside (seat = nil).
 local UIS = game:GetService("UserInputService")
 local GREY, WHITE = Color3.fromRGB(165, 168, 172), Color3.fromRGB(245, 246, 247)
@@ -12,7 +12,7 @@ local function new(class, props, parent) local o = Instance.new(class) for k, v 
 local function text(size, at)
 	return new("TextLabel", { Size = size, Position = at, AnchorPoint = Vector2.one / 2, BackgroundColor3 = Color3.fromRGB(58, 60, 64), BackgroundTransparency = 1, BorderSizePixel = 0, FontFace = FONT, TextColor3 = GREY, TextSize = 17, Text = "" }, ring)
 end
-function Menu.add(e) table.insert(entries, e) end
+function Menu.entry(e) table.insert(entries, e) end -- not "add": Main calls that with every car
 function Menu.show()
 	local h = api.me.Character and api.me.Character:FindFirstChildOfClass("Humanoid")
 	local seat = api.current and h and h.SeatPart and h.SeatPart.Name

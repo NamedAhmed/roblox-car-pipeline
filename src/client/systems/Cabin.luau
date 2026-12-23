@@ -62,7 +62,7 @@ function Cabin.start(a)
 		if not menu then return end
 		for name, act in Acts do
 			if act.menu then
-				menu.add({ name = act.label, order = act.menu, outside = act.outside, shown = function(v, seat) return Cabin.has(v, name) and (not act.driver or seat == "DriverSeat") end,
+				menu.entry({ name = act.label, order = act.menu, outside = act.outside, shown = function(v, seat) return Cabin.has(v, name) and (not act.driver or seat == "DriverSeat") end,
 					state = function(v) return Cabin.state(v.car, name) end, use = function(v) Cabin.use(name, "press", nil, v.car) end })
 			end
 		end
