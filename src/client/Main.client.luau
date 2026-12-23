@@ -2,7 +2,7 @@
 local Players, RunService, RS = game:GetService("Players"), game:GetService("RunService"), game:GetService("ReplicatedStorage")
 local me = Players.LocalPlayer
 local Sim = require(RS:WaitForChild("Simulation"))
-local Visual, Chase, Fx, Hud, Tuner = require(script.Parent:WaitForChild("Visual")), require(script.Parent:WaitForChild("Chase")), require(script.Parent:WaitForChild("Fx")), require(script.Parent:WaitForChild("Hud")), require(script.Parent:WaitForChild("Tuner"))
+local Visual, Chase, Hud, Tuner = require(script.Parent:WaitForChild("Visual")), require(script.Parent:WaitForChild("Chase")), require(script.Parent:WaitForChild("Hud")), require(script.Parent:WaitForChild("Tuner"))
 local folder = workspace:WaitForChild("Cars")
 folder.ChildAdded:Connect(function(c) task.spawn(Visual.add, c) end)
 for _, c in folder:GetChildren() do task.spawn(Visual.add, c) end
@@ -11,7 +11,7 @@ Hud.setContext(ctx)
 
 local current -- the car I am sitting in
 -- One file per feature in systems/. Each may have: start(api), add(v), remove(v), enter(v), leave(v), update(dt, v, out). v is a car from Visual.cars, nil when on foot.
-local api = { Sim = Sim, Visual = Visual, Chase = Chase, Fx = Fx, Hud = Hud, ctx = ctx, me = me, Config = require(RS.CarKit.Config) }
+local api = { Sim = Sim, Visual = Visual, Chase = Chase, Hud = Hud, ctx = ctx, me = me, Config = require(RS.CarKit.Config) }
 local systems = {}
 api.systems = systems
 local function call(what, ...) for name, m in systems do if m[what] then local ok, e = xpcall(m[what], debug.traceback, ...) if not ok and not m["bad" .. what] then m["bad" .. what] = true warn(("system %s.%s: %s"):format(name, what, e)) end end end end
@@ -63,7 +63,6 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 			task.delay(7, function() if Hud.note == note then Hud.note = nil end end)
 		else
 			Hud.note = nil
-			Fx.stop()
 			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 			workspace.CurrentCamera.FieldOfView = 70
 			Chase.free()
@@ -99,7 +98,6 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 	if v then
 		Chase.cursor = Tuner.open()
 		if not workspace:GetAttribute("FreeCam") then Chase.update(dt, v, out) end -- set by tools/play.py pictures
-		Fx.update(dt, v, out)
 	else
 		local r = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
 		local best = 16
