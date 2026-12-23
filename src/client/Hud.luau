@@ -57,8 +57,8 @@ function Hud.setContext(c) ctx = c end
 function Hud.update(v, out, near)
 	local driving = v ~= nil
 	local touch = UIS.PreferredInput == Enum.PreferredInput.Touch
-	dash.Visible = driving
-	pad.Visible = driving and touch
+	dash.Visible = driving and not (Hud.quiet and touch) -- quiet: the customising panel is open and needs the room
+	pad.Visible = driving and touch and not Hud.quiet
 	dash.AnchorPoint, dash.Position = touch and Vector2.new(.5, 0) or Vector2.new(1, 1), touch and UDim2.new(.5, 0, 0, 14) or UDim2.new(1, -36, 1, -32)
 	scale.Scale = touch and .7 or 1
 	hint.Visible = Hud.note ~= nil or (not driving and near ~= nil)

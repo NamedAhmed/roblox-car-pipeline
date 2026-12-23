@@ -31,6 +31,7 @@ function Visual.add(car)
 	local v = { root = root, car = car, spec = spec, look = look, model = m, hubs = {}, x = { 0, 0, 0, 0 }, turn = { 0, 0, 0, 0 }, brake = {}, inside = {}, glass = {}, riders = {}, k = k, offset = CFrame.new(shift) }
 	local body = anchor("Body")
 	local mid = {}
+	v.wheels = { {}, {}, {}, {} } -- the car's own wheel meshes, per corner
 	local fit = spec.wheels.radius * S / (look.r * k)
 	for n, id in CORNERS do
 		-- A wheel must turn about its own true middle and lie straight on its axle, or it wobbles.
@@ -47,6 +48,7 @@ function Visual.add(car)
 				p.CFrame = CFrame.new(mid[n]) * straight * (CFrame.new(-at) * p.CFrame)
 				p.Size *= fit
 				weld(hub, p)
+				table.insert(v.wheels[n], p)
 			end
 		end
 	end
@@ -146,7 +148,8 @@ function Visual.update(dt, mine)
 		if not root.Parent then Visual.remove(root) continue end
 		local cf = root.CFrame
 		local far = (cf.Position - eye).Magnitude
-		if root.Anchored and v.still and v.last == cf then continue end
+		if root.Anchored and v.still and v.last == cf and not v.redo then continue end
+		v.redo = nil
 		-- Physics steps do not line up with drawn frames: read straight, a steady car jumps 0 to 2 steps a frame.
 		-- So the picture runs on the car's own speed and is pulled gently onto the physics. This also hides network corrections.
 		local shown = v.shown
@@ -173,6 +176,7 @@ function Visual.update(dt, mine)
 		local s = out and out.s
 		local spec = v.spec
 		local still = root.Anchored
+		local st = v.stance -- { ride, camber, lift }, set by systems/Mods
 		local seen = far < 160 -- cabins are half the triangles and nobody can see in from further away
 		if v.seen ~= seen then v.seen = seen for _, p in v.inside do p.Transparency = seen and 0 or 1 end end
 		if v.wheel then
@@ -188,11 +192,14 @@ function Visual.update(dt, mine)
 				local o = shown * Vector3.new(home.X, home.Y + .35 * S, home.Z)
 				local hit = workspace:Raycast(o, -shown.UpVector * ((.35 + spec.susp.droop + spec.wheels.radius) * S), ray)
 				if hit then x = .35 + spec.wheels.radius - hit.Distance / S end
-				v.x[n] += (math.min(x, spec.susp.travel + .03) - v.x[n]) * (1 - math.exp(-45 * dt))
+				v.x[n] += (math.min(x, spec.susp.travel + .03 - (st and st.ride or 0)) - v.x[n]) * (1 - math.exp(-45 * dt))
 				if s then v.turn[n] = (v.turn[n] + s["w" .. n] * dt) % (math.pi * 2) end
 				local steer = n < 3 and s and -s.delta or 0
 				table.insert(parts, v.hubs[n])
-				table.insert(frames, shown * CFrame.new(home.X, home.Y + v.x[n] * S, home.Z) * CFrame.Angles(0, steer, 0) * CFrame.Angles(-v.turn[n], 0, 0))
+				local at = shown * CFrame.new(home.X, home.Y + v.x[n] * S, home.Z) * CFrame.Angles(0, steer, 0)
+				if st then local side = n % 2 == 1 and -1 or 1 at = shown * CFrame.new(home.X, home.Y + v.x[n] * S + st.lift, home.Z) * CFrame.Angles(0, steer, side * st.camber) end
+				table.insert(frames, at * CFrame.Angles(-v.turn[n], 0, 0))
+				if v.knuckles then table.insert(parts, v.knuckles[n]) table.insert(frames, at) end -- brake calipers: steer with the wheel, do not spin
 			end
 			local stop = out and out.brake or 0
 			if v.stop ~= (stop > .05) then
@@ -203,6 +210,7 @@ function Visual.update(dt, mine)
 			for n = 1, 4 do
 				table.insert(parts, v.hubs[n])
 				table.insert(frames, shown * v.offset * CFrame.new(v.mid[n]))
+				if v.knuckles then table.insert(parts, v.knuckles[n]) table.insert(frames, frames[#frames]) end
 			end
 		end
 		v.still = still
