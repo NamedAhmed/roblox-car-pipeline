@@ -9,6 +9,10 @@ local api
 local now -- the one that is built: { v, parts, hidden, dials }
 local KEEP = { Bonnet = true, BumperF = true, PlateFL = true, PlateFR = true, PlateNose = true, HeadL = true, HeadR = true, Scoop = true, Bull = true, Lip = true, Hook = true, MirrorL = true, MirrorR = true }
 local REF = 2.6 -- half the width the kit was drawn at
+function Cockpit.half(v, x) -- half the width of the room between the doors
+	local door = v.look.box and (v.look.box.DoorFR or v.look.box.WindowFR)
+	return clamp(door and math.abs(door[1].X) * v.k - .1 or v.spec.wheels.track[1] * 1.6, math.abs(x) + .85, 2.9)
+end
 local AXLE = V(0, .34, .94)
 
 local function make(class, props, parent) local o = Instance.new(class) for k, v in props do o[k] = v end o.Parent = parent return o end
@@ -105,8 +109,7 @@ local function build(v)
 	n.sealed = Cockpit.fits(v)
 	local hub = seat + V(0, 3.05 - 1.05, -.2 - 1.9)
 	if n.sealed then
-		local door = look.box and (look.box.DoorFR or look.box.WindowFR)
-		local half = clamp(door and math.abs(door[1].X) * k - .1 or v.spec.wheels.track[1] * 1.6, math.abs(seat.X) + .85, 2.9)
+		local half = Cockpit.half(v, seat.X)
 		n.half = half
 		local wide = half / REF
 		piece(n, style, "Shell", v.body, floor, wide)

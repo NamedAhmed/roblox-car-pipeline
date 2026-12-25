@@ -1,10 +1,11 @@
 -- Look at a real switch from the seat and click, tap or press to use it. Scroll turns levers, dials and windows.
 local RS, UIS = game:GetService("ReplicatedStorage"), game:GetService("UserInputService")
+local Seats = require(game:GetService("ReplicatedStorage"):WaitForChild("CarKit"):WaitForChild("Seats"))
 local Acts = require(RS:WaitForChild("CarKit"):WaitForChild("CabinActs"))
 local NEAR = math.rad(3.2) -- how close to a switch you must look
 local Cabin = {}
 local api, remote, label, target, holding
-local spots, shownUntil, was = {}, 0, false
+local spots: { any }, shownUntil, was = {}, 0, false
 
 -- how: press, step, set, hold. car: only needed from outside
 function Cabin.use(name, how, amount, car) remote:FireServer(name, how or "press", amount, car) end
@@ -68,6 +69,12 @@ function Cabin.start(a)
 		end
 	end)
 end
+local KIT = {
+	Horn = { "driver", 0, 2, -2.05 }, Left = { "driver", -.92, 2.12, -2.3 }, Right = { "driver", -.66, 2.12, -2.3 }, Lights = { "driver", .8, 2.12, -2.3 },
+	Bonnet = { "driver", -.72, 1.52, -2.62 }, Boot = { "driver", -.46, 1.52, -2.62 },
+	Radio = { "middle", 0, 1.86, -2.36 }, Volume = { "middle", .3, 1.62, -2.34 }, Hazard = { "middle", 0, 1.16, -2.28 },
+	WindowFL = { "door", -.92, 1.32, -1.75 }, WindowFR = { "door", .92, 1.32, -1.75 }, WindowRL = { "door", -.92, 1.32, -1.45 }, WindowRR = { "door", .92, 1.32, -1.45 },
+}
 function Cabin.enter(v)
 	table.clear(spots)
 	local k, done = v.k, {}
@@ -76,6 +83,12 @@ function Cabin.enter(v)
 		if Acts[name] and Cabin.has(v, name) and not (set and set >= #(Acts[name].states or {})) then table.insert(spots, { name = name, at = v.offset * at, set = set }) end
 	end
 	for _, s in v.look.spots and v.look.spots.switches or {} do put(s[1], s[2] * k, s.set) end
+	local kit = api.systems.Cockpit
+	if kit and kit.fits(v) then -- the kit interior: every switch has its place, measured from the floor under the driver's seat
+		local s = Seats.list(v.look, api.Sim.specs[v.look.spec])[1].at
+		local side = kit.half(v, s.X)
+		for name, p in KIT do put(name, s * Vector3.new(0, 1, 1) - v.offset.Position + Vector3.new(p[1] == "driver" and s.X + p[2] or p[1] == "door" and p[2] * side or p[2], p[3], p[4])) end
+	end
 	-- no spot given: spread the rest along the dash, measured from the driver's eye. Windows go on their door
 	local eye = (v.look.eye or v.look.seat + Vector3.new(0, 3.05, -.2)) * k
 	local rest = {}
@@ -101,6 +114,7 @@ function Cabin.update(_, v)
 		if api.Chase.cursor then local m = UIS:GetMouseLocation() look = cam:ViewportPointToRay(m.X, m.Y).Direction end
 		target = find(v, look, NEAR)
 	end
+	Cabin.spots, Cabin.aimed = not busy() and spots or nil, target -- for systems/Highlights
 	local down = not touch and api.ctx.Use:GetState() == true
 	if down and not was then press(target) end
 	was = down

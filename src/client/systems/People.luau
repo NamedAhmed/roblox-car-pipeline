@@ -398,10 +398,11 @@ function People.update(dt)
 	api.Hud.passenger = seated and R.s.kind ~= "drive"
 	if now - asked > .15 then
 		asked = now
-		People.near = nil
+		People.near, People.spot = nil, nil
 		local r = not R and me.Character and me.Character:FindFirstChild("HumanoidRootPart")
 		if r then
 			local car, what = Seats.choose(workspace.Cars, api.Sim.specs, r.Position)
+			if car then People.spot = { car = car, what = what } end
 			if car then People.near = what == "Push" and "Hold F  Push it over" or what == "Boot" and (car:GetAttribute("TrunkOpen") and "F  Close the " or "F  Open the ") .. Config.byId[car:GetAttribute("Look")].trunk.label or what == "DriverSeat" and "F  Drive the " .. car.Name or "F  Get in" end
 		end
 		local touch = UIS.PreferredInput == Enum.PreferredInput.Touch
