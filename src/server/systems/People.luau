@@ -188,13 +188,13 @@ function People.start(a)
 	a.enter, a.leave, a.seatOf, a.swap = enter, leave, seatOf, swap
 	local e = Instance.new("RemoteEvent")
 	e.Name, e.Parent = "Look", RS
-	-- where somebody looks, seen from the car: x yaw, y pitch. Only for show and never trusted for a hit
+	-- where somebody looks, seen from the car: x yaw, y pitch. Only for show and never trusted for a hit. On the player, not the character: a change there makes Roblox replay the car
 	e.OnServerEvent:Connect(function(p, v)
 		local st, now = state(p), os.clock()
 		if typeof(v) ~= "Vector3" or v ~= v or now - (st.look or 0) < .06 then return end
 		st.look = now
 		local char = p.Character
-		if seatOf(char) then char:SetAttribute("Look", V(math.clamp(v.X, -math.pi, math.pi), math.clamp(v.Y, -1.2, 1.2), 0)) end
+		if seatOf(char) then p:SetAttribute("Look", V(math.clamp(v.X, -math.pi, math.pi), math.clamp(v.Y, -1.2, 1.2), 0)) end
 	end)
 	Players.PlayerRemoving:Connect(function(p) endLean(p) states[p] = nil end)
 end

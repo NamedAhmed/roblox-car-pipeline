@@ -80,8 +80,7 @@ function Lights.add(v)
 			table.insert(role(n == "rev" and n or x < 0 and "turnL" or "turnR").gui, lens(v, l[1] * flip, l[2], l[3] * flip, n == "rev" and WHITE or AMBER))
 		end
 	end
-	local i = table.find(api.Sim.packs[v.look.spec], "gear")
-	c.gear, c.axis = "s" .. (i - (i - 1) % 3), ({ "X", "Y", "Z" })[(i - 1) % 3 + 1]
+	c.gear, c.axis = api.Sim.slot(api.Sim.style(v.root), "gear") -- the same place in every style
 	cars[v] = c
 end
 function Lights.remove(v) if cars[v] then drop(cars[v]) cars[v] = nil end end

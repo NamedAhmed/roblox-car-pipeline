@@ -73,6 +73,7 @@ function Cam.update(dt, v, out)
 	local close = view.at ~= nil
 	local F, m = Motion.FEEL, feelCar(dt, v, out)
 	local g = m.g * F.weight -- right, up, forward, in g
+	local zoom = q.steady and 0 or F.zoom -- a steady camera only shows what the car does
 	local fast, boost = math.clamp(speed / 70, 0, 1), out and out.boost and out.boost > 0 and 1 or 0
 	if close then Cam.orbit, Cam.tilt = math.clamp(Cam.orbit, -2.2, 2.2), math.clamp(Cam.tilt, -.7, .6) else Cam.tilt = math.clamp(Cam.tilt, -1.05, .2) end
 	-- hands off: come back round, gently. Standing still it stays where you left it, so you can look at the car.
@@ -81,7 +82,7 @@ function Cam.update(dt, v, out)
 		Cam.orbit *= k Cam.tilt *= k
 	end
 	-- a slight zoom in: with speed and boost the lens opens a little while the camera closes in on the car (Cam.pull below)
-	local fov = close and (own.fov or view.fov) + (own.fast or view.fast) * fast + boost * 3 or q.fov + (q.fovSpeed * .6 * fast + boost * 2.5) * F.zoom
+	local fov = close and (own.fov or view.fov) + (own.fast or view.fast) * fast + boost * 3 or q.fov + (q.fovSpeed * .6 * fast + boost * 2.5) * zoom
 	Cam.fov = Cam.fov and Cam.fov + (fov - Cam.fov) * ease(3, dt) or fov
 	c.FieldOfView = Cam.fov
 
@@ -105,20 +106,21 @@ function Cam.update(dt, v, out)
 	Cam.slope = (Cam.slope or 0) + (math.asin(math.clamp(f.Y, -1, 1)) * .6 - (Cam.slope or 0)) * ease(3, dt) -- lean with the hill
 	-- the body moves up and down on its springs, the camera should not
 	Cam.y = Cam.y and math.abs(Cam.y - cf.Y) < 12 and Cam.y + (cf.Y - Cam.y) * ease(9 + speed * .25, dt) or cf.Y
-	Cam.pull += (-(fast * .5 + boost * .3) * F.zoom - Cam.pull) * ease(1.8, dt)
-	Cam.push += (g.Z * (g.Z > 0 and .5 or .28) - Cam.push) * ease(5, dt) -- the car pulls away under power and comes back at you under braking
+	Cam.pull += (-(fast * .5 + boost * .3) * zoom - Cam.pull) * ease(1.8, dt)
+	Cam.push += ((q.steady and 0 or g.Z * (g.Z > 0 and .5 or .28)) - Cam.push) * ease(5, dt) -- the car pulls away under power and comes back at you under braking
 	-- in a slide the camera is late to follow: it hangs to the outside and tips a touch
 	local out_ = speed > 4 and math.clamp(-cf.RightVector:Dot(flat) / speed, -.8, .8) or 0
 	Cam.side += ((out_ * .5 - g.X * .16) * F.swing * math.clamp((speed - 4) / 8, 0, 1) - Cam.side) * ease(3, dt)
+	local tilt = q.steady and 0 or 1
 	local target = Vector3.new(cf.X, Cam.y + .62 * S, cf.Z)
 	local down = math.atan2(q.height - .55, q.distance)
-	local rot = CFrame.Angles(0, Cam.yaw + Cam.orbit, 0) * CFrame.Angles(math.clamp(Cam.slope - down + Cam.tilt - g.Z * .010, -1.35, .12), 0, 0)
+	local rot = CFrame.Angles(0, Cam.yaw + Cam.orbit, 0) * CFrame.Angles(math.clamp(Cam.slope - down + Cam.tilt - g.Z * .010 * tilt, -1.35, .12), 0, 0)
 	local dist = (q.distance * Cam.zoom + Cam.pull + Cam.push) * S
 	local eye = target + rot * V(Cam.side * S, 0, dist)
 	local hit = workspace:Raycast(target, eye - target, ray)
 	if hit then eye = hit.Position + hit.Normal * .5 end
 	local k, h = own.shake or view.shake, m.hand
-	c.CFrame = CFrame.lookAt(eye, target + rot * V(Cam.side * .45 * S, .22 * S, 0)) * CFrame.new(m.move * (k * S)) * CFrame.Angles(h.X + m.turn.X * k, h.Y + m.turn.Y * k, h.Z + m.turn.Z * k - Cam.side * .028)
+	c.CFrame = CFrame.lookAt(eye, target + rot * V(Cam.side * .45 * S, .22 * S, 0)) * CFrame.new(m.move * (k * S)) * CFrame.Angles(h.X + m.turn.X * k, h.Y + m.turn.Y * k, h.Z + m.turn.Z * k - Cam.side * .028 * tilt)
 	c.Focus = CFrame.new(target)
 end
 return Cam

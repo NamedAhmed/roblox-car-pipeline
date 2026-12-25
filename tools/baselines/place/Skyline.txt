@@ -1,0 +1,76 @@
+== Skyline
+rest      drifts 0.000 m in 4 s, sits -0.0 cm off its design height, tilt 0.00 deg
+          handbrake on a 12 degree hill: rolls 0.004 m in 3 s
+launch    0-60 2.27 s, 0-100 4.50 s, 0-200 16.57 s, 400 m 12.75 s, worst wheelspin 0.6x peak, wandered 0.0 m sideways
+top       262 km/h in gear 6 at 6151 rpm
+brake     100-0 in 34.6 m, 2.50 s, nose dive -2.8 deg, wheel-lock frames 0, sideways 0.0 m, end angle 0
+brake     100-0 while steering in 33.8 m, 2.73 s, nose dive -2.8 deg, wheel-lock frames 0, sideways 11.4 m, end angle 64
+skid      full right at  40 km/h: 1.00 g, 49 deg/s, radius 13 m, lean 3.7 deg, slide angle up to 2, ended at 40 km/h
+skid      full right at  80 km/h: 1.10 g, 28 deg/s, radius 46 m, lean 4.1 deg, slide angle up to 2, ended at 80 km/h
+skid      full right at 140 km/h: 1.15 g, 17 deg/s, radius 133 m, lean 4.2 deg, slide angle up to 4, ended at 140 km/h
+keys      tap D for .35 s at  60: turning 39 deg/s, heading changed 15.1 deg, swings back -0.7 deg/s, straight again after 0.32 s
+keys      tap D for .35 s at 120: turning 33 deg/s, heading changed 11.3 deg, swings back -5.5 deg/s, straight again after 0.70 s
+keys      tap D for .35 s at 200: turning 30 deg/s, heading changed 8.0 deg, swings back -12.0 deg/s, straight again after 0.82 s
+drift     .35 s handbrake + D at 80, then W+D for 4 s: angle 29 to 37 (average 31), 100% of time drifting, 55 km/h; let go: angle 0, turning 0 deg/s
+drift     .35 s handbrake + D at 80, then W only for 4 s: angle 0 to 7 (average 0), 0% of time drifting, 124 km/h; let go: angle 0, turning 0 deg/s
+          switch sides: -34 degrees to 16, 71 km/h
+slalom    left-right keys every .8 s at 70: worst slide 4 deg, peak turn 43 deg/s, speed left 97; after letting go slide 0.0, turn 0.0
+slalom    left-right keys every .8 s at 110: worst slide 7 deg, peak turn 54 deg/s, speed left 108; after letting go slide 0.0, turn 0.0
+lift      mid-corner at 110, let off the gas: slide -3.6 grows to 5.1 deg
+          floor it mid-corner at 60: slides to 7 deg
+weave     lane change at 200: worst slide 3.3 deg, ends turning -0.0 deg/s
+ramp      2.2 m ramp at 60: 1.13 s in the air, top 3.6 m, body touched ground: true, then 83 km/h, pitch 1, upright
+ramp      2.2 m ramp at 110: 1.57 s in the air, top 4.9 m, body touched ground: true, then 114 km/h, pitch 0, upright
+bumps     8 cm bumps at 90: body moves 2.4 cm, a wheel is off the ground 0% of the time, wandered 0.0 m
+roll      violent left-right flick. 60: lean 4 | 90: lean 5 | 120: lean 5 | 160: lean 5
+reverse   brake to stop then reverse 3 s: gear -1, -65 km/h; steering right turns the nose left (correct)
+cornering lift off at  80: turn rate 26.1 -> peak 31.7 deg/s (+21%), slide -2.9 -> 3.9
+cornering lift off at 120: turn rate 20.7 -> peak 25.9 deg/s (+25%), slide -3.7 -> 5.0
+          full throttle on exit at  50, wheel held: slide peaks 10 deg, ends -6 deg, turn rate 40 -> 35 deg/s, 78 km/h
+          ...then wheel released, still full throttle: slide peaks 7 deg, ends -0 deg turning -0 deg/s
+          full throttle on exit at  70, wheel held: slide peaks 11 deg, ends -11 deg, turn rate 34 -> 28 deg/s, 98 km/h
+          ...then wheel released, still full throttle: slide peaks 11 deg, ends -0 deg turning -0 deg/s
+          full throttle on exit at  90, wheel held: slide peaks 4 deg, ends -3 deg, turn rate 29 -> 21 deg/s, 114 km/h
+          ...then wheel released, still full throttle: slide peaks 3 deg, ends 0 deg turning -0 deg/s
+          full throttle on exit at 120, wheel held: slide peaks 4 deg, ends -4 deg, turn rate 24 -> 18 deg/s, 135 km/h
+          ...then wheel released, still full throttle: slide peaks 4 deg, ends -0 deg turning -0 deg/s
+buzz      slide 100 W+D 4 s                  wheel reversals 2, yaw reversals 4
+buzz      slide held, letting go             wheel reversals 4, yaw reversals 6
+buzz      full lock, throttle from 40        wheel reversals 1, yaw reversals 1
+buzz      steady corner at 150               wheel reversals 1, yaw reversals 2
+buzz      straight at 250                    wheel reversals 0, yaw reversals 0
+slides    no throttle                  angle 0..43, 30 km/h after 3 s; let go: ended 0 deg turning 0 deg/s
+slides    half throttle                angle 1..36, 61 km/h after 3 s; let go: ended -0 deg turning -0 deg/s
+slides    stick 60%                    angle 5..29, 88 km/h after 3 s; let go: ended 0 deg turning -0 deg/s
+slides    D then let go of D, keep W   angle 0..35, 90 km/h after 3 s; let go: ended 0 deg turning -0 deg/s
+slides    D then A (opposite) held     angle 0..34, 73 km/h after 3 s; let go: ended 0 deg turning -0 deg/s
+slides    handbrake kept down          angle 4..90, 0 km/h after 3 s; let go: ended 0 deg turning -0 deg/s
+abuse     handbrake held 1.2 s with half steering at  60: worst slide 48 deg, heading ended 98 off, 56 km/h
+abuse     handbrake held 1.2 s with half steering at 120: worst slide 61 deg, heading ended 53 off, 89 km/h
+abuse     handbrake held 1.2 s with half steering at 200: worst slide 70 deg, heading ended 47 off, 132 km/h
+          handbrake 2 s + full lock + throttle at  60: turned 200 deg in total, 24 km/h at the end
+          handbrake 2 s + full lock + throttle at 100: turned 182 deg in total, -1 km/h at the end
+          handbrake 2 s + full lock + throttle at 160: turned 61 deg in total, 96 km/h at the end
+          handbrake tap straight at 200: worst slide 0.0 deg, ends 0.0
+          full throttle + full lock held 3 s from  40: worst slide 35 deg, 44 km/h, ok
+          full throttle + full lock held 3 s from 100: worst slide 4 deg, 120 km/h, ok
+          full throttle + full lock held 3 s from 180: worst slide 5 deg, 180 km/h, ok
+          lift + full lock held from 100: worst slide 4 deg, ends -2
+          lift + full lock held from 180: worst slide 5 deg, ends -4
+          standstill W+S together + full lock 3 s: moved 0.00 m after 1 s, 0.00 m after 10 s, turned 0 deg, rpm 1560
+          standstill full lock only: moved 0.00 m
+          right wheels on ice at  60, floor it: worst slide 7 deg, worst turn 10 deg/s, ended 18 off straight, 90 km/h
+          ...braking: worst slide 4 deg, ended -16 off straight, stopped in 3.0 s
+          right wheels on ice at 120, floor it: worst slide 1 deg, worst turn 3 deg/s, ended 4 off straight, 148 km/h
+          ...braking: worst slide 13 deg, ended -33 off straight, stopped in 3.0 s
+          jump at 100, yaw kick +0.0 roll kick 0.0 rad/s: upright, heading 0, slide -0, 101 km/h
+          jump at 100, yaw kick +0.0 roll kick 0.8 rad/s: upright, heading -2, slide 0, 100 km/h
+          jump at 100, yaw kick +0.8 roll kick 0.0 rad/s: upright, heading 72, slide -59, 44 km/h
+          jump at 100, yaw kick +0.8 roll kick 0.8 rad/s: upright, heading 82, slide -71, 27 km/h
+          jump at 100, yaw kick +1.6 roll kick 0.0 rad/s: upright, heading -174, slide 3, -74 km/h
+          jump at 100, yaw kick +1.6 roll kick 0.8 rad/s: upright, heading -148, slide 27, -64 km/h
+          jump at 100, yaw kick -1.6 roll kick 0.0 rad/s: upright, heading 174, slide -3, -76 km/h
+          jump at 100, yaw kick -1.6 roll kick 0.8 rad/s: upright, heading -136, slide 47, -46 km/h
+slide     tap handbrake+D at  70, hold W+D 3 s: angle 27..36 (avg 34), 49 km/h; let go: straight after 0.9 s, ended 0 deg
+slide     tap handbrake+D at 100, hold W+D 3 s: angle 24..35 (avg 28), 77 km/h; let go: straight after 1.1 s, ended -0 deg
+slide     tap handbrake+D at 140, hold W+D 3 s: angle 16..37 (avg 26), 109 km/h; let go: straight after 0.9 s, ended -0 deg

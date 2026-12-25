@@ -1,0 +1,41 @@
+-- Written by tools/car_make.py, do not edit by hand: change this car in tools/car_set.py. Body studs, front at -Z, road at 0.
+-- moving: hinge lines, on: hangs on another part. back: seats like seat. ride: the floor under your feet on the back. box: middle and size of every part.
+local V = Vector3.new
+return {
+	closed = true,
+	front = 5.355, rear = -5.176, r = 1.4101,
+	eye = V(0, 4.17, -3.968),
+	hood = V(0, 4.17, -3.968),
+	seat = V(-1.285, 0.571, 0.553),
+	mate = V(1.285, 0.571, 0.553),
+	moving = {
+		Bonnet = { pivot = V(0, 3.213, -2.856), axis = V(1, 0, 0), open = 52, speed = 1.2 },
+		DoorFL = { pivot = V(-3.96, 2.39, -3.052), axis = V(0, -1, 0), open = 62, speed = 2 },
+		DoorFR = { pivot = V(3.96, 2.39, -3.052), axis = V(0, 1, 0), open = 62, speed = 2 },
+		WindowFL = { pivot = V(-2.329, 3.398, 0.177), slide = V(-0.454, -0.777, 0), speed = 0.5, on = "DoorFL" },
+		WindowFR = { pivot = V(2.329, 3.398, 0.177), slide = V(0.454, -0.777, 0), speed = 0.5, on = "DoorFR" },
+	},
+	box = {
+		Bonnet = { V(0, 2.686, -4.946), V(4.15, 1.15, 4.18) },
+		BumperF = { V(0, 1.498, -7.718), V(7.38, 1.79, 2.02) },
+		BumperR = { V(0, 2.839, 7.926), V(7.12, 0.25, 1) },
+		DoorFL = { V(-3.248, 2.39, 0.035), V(1.71, 2.22, 6.21) },
+		DoorFR = { V(3.248, 2.39, 0.035), V(1.71, 2.22, 6.21) },
+		HeadL = { V(-2.604, 1.637, -7.567), V(1.38, 0.26, 0.97) },
+		HeadR = { V(2.604, 1.637, -7.567), V(1.38, 0.26, 0.97) },
+		PlateFL = { V(-2.876, 2.448, -5.235), V(1.84, 1.51, 4.06) },
+		PlateFR = { V(2.876, 2.448, -5.235), V(1.84, 1.51, 4.06) },
+		PlateNose = { V(0, 0.5, -7.944), V(7.13, 0.15, 1.96) },
+		PlateRL = { V(-2.965, 2.947, 5.21), V(2.23, 1.94, 4.88) },
+		PlateRR = { V(2.965, 2.947, 5.21), V(2.23, 1.94, 4.88) },
+		PlateRoof = { V(0, 4.024, 0.821), V(3.94, 0.41, 2.64) },
+		PlateSillL = { V(-3.781, 0.841, -0.252), V(0.52, 0.84, 6.78) },
+		PlateSillR = { V(3.781, 0.841, -0.252), V(0.52, 0.84, 6.78) },
+		PlateTail = { V(0, 0.838, 7.458), V(3.57, 0.53, 1.72) },
+		TailL = { V(-2.428, 2.629, 8.122), V(1.58, 0.11, 0.41) },
+		TailR = { V(2.428, 2.629, 8.122), V(1.58, 0.11, 0.41) },
+		WindowFL = { V(-2.329, 3.398, 0.177), V(0.83, 0.84, 3.92) },
+		WindowFR = { V(2.329, 3.398, 0.177), V(0.83, 0.84, 3.92) },
+		Windscreen = { V(0, 3.482, -1.537), V(4.43, 1.04, 3.08) },
+	},
+}

@@ -1,0 +1,77 @@
+launch:  0-100 3.32s  0-200 7.62s  0-300 16.47s top 357
+brake: 100-0 in 23.9 m
+standing, full power and lock +1: slide past 30 deg at 99.00s, after 5 s 30 km/h slide 7
+standing, full power and lock -1: slide past 30 deg at 99.00s, after 5 s 30 km/h slide -7
+launch with a short tap: max slide 14.3, heading after 17.2
+rolling, throttle 0.5 and full lock: 40 to 53 km/h, max slide 1.1, 1.30 g, tc 0.20
+rolling, throttle 1.0 and full lock: 40 to 72 km/h, max slide 3.2, 1.41 g, tc 0.49
+full lock at 60: peak 1.41 g, then 1.35 g at 66 km/h, slide 1.1, front 1.5 and rear 0.6 of limit, roll 2.8
+full lock at 100: peak 1.56 g, then 1.46 g at 100 km/h, slide 1.7, front 1.3 and rear 0.6 of limit, roll 3.0
+full lock at 160: peak 1.70 g, then 1.59 g at 158 km/h, slide 1.3, front 1.2 and rear 0.7 of limit, roll 3.3
+full lock at 210: peak 1.84 g, then 1.71 g at 201 km/h, slide 1.5, front 1.2 and rear 0.7 of limit, roll 3.6
+lane  120: press 0.41s, reverse 0.34s, across at 0.95s, settled 1.35s, nose 12.0, slide 2.2, roll 3.4 (0 flips), still drifting off at -0.7 deg
+lane  180: press 0.40s, reverse 0.32s, across at 0.95s, settled 1.23s, nose 8.8, slide 1.7, roll 3.6 (0 flips), still drifting off at 0.4 deg
+lane  210: press 0.40s, reverse 0.32s, across at 0.88s, settled 1.23s, nose 8.2, slide 1.7, roll 3.8 (0 flips), still drifting off at 0.1 deg
+lane -210: press 0.40s, reverse 0.32s, across at 0.88s, settled 1.23s, nose 8.2, slide 1.7, roll 3.8 (0 flips), still drifting off at 0.1 deg
+lane  240: press 0.36s, reverse 0.29s, across at 9.00s, settled 1.18s, nose 7.2, slide 1.7, roll 3.9 (0 flips), still drifting off at -0.1 deg
+weave 0.30s each, let go: slide per flick 0 1 1 2 2 2 2, end 268 km/h
+weave 0.30s each, saved : slide per flick 0 1 1 2 2 2 1, end 231 km/h
+weave 0.45s each, let go: slide per flick 1 1 3 4 5 6 8, end 268 km/h
+weave 0.45s each, saved : slide per flick 1 1 3 4 5 6 5, end 234 km/h
+weave 0.60s each, let go: slide per flick 1 3 4 5 6 6 7, end 270 km/h
+weave 0.60s each, saved : slide per flick 1 3 4 5 6 6 6, end 234 km/h
+weave 0.80s each, let go: slide per flick 1 4 4 3 2 2 1, end 283 km/h
+weave 0.80s each, saved : slide per flick 1 4 4 3 2 2 1, end 245 km/h
+let go at 80: was 1.41 g, roll 2.9. Flat after 0.63s, swings past centre 0.02, leans back again 0.00
+let go at 160: was 1.48 g, roll 3.0. Flat after 0.45s, swings past centre 0.05, leans back again 0.00
+let go at 210: was 1.64 g, roll 3.4. Flat after 0.47s, swings past centre 0.03, leans back again 0.00
+rise 0.07 m, both side at 210: body up 0.07 m, all wheels off 0.00s, pitch 0.5, roll 0.0, nose off line 0.0, calm after 0.00s
+rise 0.28 m, both side at 210: body up 0.28 m, all wheels off 0.00s, pitch 1.1, roll 0.0, nose off line 0.0, calm after 0.36s
+rise 0.07 m, left side at 210: body up 0.04 m, all wheels off 0.00s, pitch 0.3, roll 2.9, nose off line 0.2, calm after 0.14s
+rise 0.28 m, left side at 210: body up 0.13 m, all wheels off 0.00s, pitch 0.3, roll 11.6, nose off line 0.7, calm after 0.31s
+lift to 215, brake to 195, back on power: .35 g after 0.07s, 3 s later 243 km/h in gear 6 at 5700 rpm
+held slide from 70, throttle 0.0: angle every half second -0 -0 -0 -0 -0, end 0 km/h
+held slide from 70, throttle 0.5: angle every half second -0 -0 -0 -0 -0, end 7 km/h
+held slide from 70, throttle 1.0: angle every half second -0 -0 -0 -0 -4, end 21 km/h
+held slide from 110, throttle 0.0: angle every half second 18 35 -0 0 1 1 0, end 53 km/h
+held slide from 110, throttle 0.5: angle every half second 18 36 -1 -1 3 1 1, end 100 km/h
+held slide from 110, throttle 1.0: angle every half second 18 39 -4 -4 8 9 25, end 111 km/h
+held slide from 160, throttle 0.0: angle every half second 21 70 -0 -0 -0 61 5, end 44 km/h
+held slide from 160, throttle 0.5: angle every half second 21 70 -0 -0 -0 -0 29, end 55 km/h
+held slide from 160, throttle 1.0: angle every half second 21 72 -0 -0 -0 -0 -0, end 48 km/h
+30 fps: sideways 28.11 m, heading 12.52, 236.8 km/h
+60 fps: sideways 25.10 m, heading 11.47, 236.5 km/h
+144 fps: sideways 24.81 m, heading 11.29, 236.6 km/h
+240 fps: sideways 25.06 m, heading 11.39, 236.6 km/h
+tap 0.06s at 120: 0.23 m across at .5s, 1.19 m at 1.5s, peak 0.38 g at 0.13s, lasts 0.20s, jerk 6 g/s, yaw rate 6.0, nose 1.39, travel 1.39
+tap 0.12s at 120: 0.65 m across at .5s, 4.39 m at 1.5s, peak 0.97 g at 0.23s, lasts 0.37s, jerk 9 g/s, yaw rate 21.3, nose 5.49, travel 5.49
+tap 0.20s at 120: 0.81 m across at .5s, 6.66 m at 1.5s, peak 1.31 g at 0.33s, lasts 0.43s, jerk 9 g/s, yaw rate 29.6, nose 8.76, travel 8.76
+tap 0.06s at 210: 0.25 m across at .5s, 1.09 m at 1.5s, peak 0.52 g at 0.12s, lasts 0.12s, jerk 9 g/s, yaw rate 2.8, nose 0.79, travel 0.79
+tap 0.12s at 210: 0.76 m across at .5s, 4.45 m at 1.5s, peak 1.09 g at 0.20s, lasts 0.33s, jerk 10 g/s, yaw rate 14.5, nose 3.48, travel 3.48
+tap 0.20s at 210: 0.96 m across at .5s, 7.00 m at 1.5s, peak 1.49 g at 0.33s, lasts 0.42s, jerk 10 g/s, yaw rate 23.0, nose 5.75, travel 5.75
+tap 0.06s at 280: 0.29 m across at .5s, 1.28 m at 1.5s, peak 0.57 g at 0.12s, lasts 0.12s, jerk 10 g/s, yaw rate 2.6, nose 0.72, travel 0.72
+tap 0.12s at 280: 0.88 m across at .5s, 5.21 m at 1.5s, peak 1.24 g at 0.22s, lasts 0.35s, jerk 11 g/s, yaw rate 14.5, nose 3.17, travel 3.17
+tap 0.20s at 280: 1.11 m across at .5s, 8.02 m at 1.5s, peak 1.78 g at 0.33s, lasts 0.42s, jerk 11 g/s, yaw rate 22.7, nose 5.10, travel 5.11
+steer held at 0.10, 210: 0.30 g, slide 0.3, rear at 0.19 of limit
+steer held at 0.25, 210: 0.83 g, slide 0.3, rear at 0.33 of limit
+steer held at 0.50, 210: 1.51 g, slide -0.2, rear at 0.57 of limit
+slide 12 from 120 (109), coast: 15 32 49 65 76 83 84 86 83 75 61, end 37 km/h
+slide 12 from 120 (109), brake: 15 31 49 66 84 100 101 118 138 160 180, end 50 km/h
+slide 12 from 120 (109), coast+opposite: 15 31 30 1 -16 -18 -18 -13 -1 1 -0, end 85 km/h
+slide 12 from 120 (109), brake+opposite: 15 31 41 45 47 49 49 52 54 55 56, end 14 km/h
+slide 25 from 120 (105), coast: 27 51 74 93 112 132 152 175 -179 -180, end 50 km/h
+slide 25 from 120 (105), brake: 27 51 77 103 128 156 180 -179 180 180, end 84 km/h
+slide 25 from 120 (105), coast+opposite: 27 50 71 88 103 118 132 148 166 -178, end 41 km/h
+slide 25 from 120 (105), brake+opposite: 27 51 77 103 127 155 179 -179 180 180, end 83 km/h
+slide 12 from 210 (197), coast: 15 35 56 73 85 92 96 96 94 90, end 112 km/h
+slide 12 from 210 (197), brake: 15 35 57 79 98 116 134 147 158 168, end 114 km/h
+slide 12 from 210 (197), coast+opposite: 15 35 47 54 57 56 51 43 32 20, end 137 km/h
+slide 12 from 210 (197), brake+opposite: 15 35 53 71 86 99 111 120 127 132, end 107 km/h
+slide 25 from 210 (193), coast: 28 53 78 97 113 128 141 151 160 167, end 118 km/h
+slide 25 from 210 (193), brake: 28 54 82 108 132 156 177 -174 -179 179, end 108 km/h
+slide 25 from 210 (193), coast+opposite: 28 53 77 97 111 125 135 144 151 156, end 114 km/h
+slide 25 from 210 (193), brake+opposite: 28 54 82 109 134 158 179 -174 -179 179, end 108 km/h
+tip, stock: most lean in 12 throws 3 4 3 3 4 5 4 4 4 6 4 6
+tip, gripRear=2.2 gripFront=2: most lean in 12 throws 3 4 3 4 4 5 4 4 4 6 4 6
+tip, gripFront=2.4 gripRear=2.4 cgHeight=0.6: most lean in 12 throws 4 5 4 4 4 6 4 5 5 8 5 7
+tip, cgHeight=0.8: most lean in 12 throws 4 6 4 5 4 7 4 6 5 8 5 7

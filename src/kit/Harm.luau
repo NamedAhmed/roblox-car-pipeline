@@ -19,6 +19,8 @@ Harm.kinds = {
 	Bonnet = { scuff = .6, bent = 5, hang = 11, off = 23, hinge = V(0, -1, 1), axis = V(1, 0, 0), swing = { 0, 74 }, pop = 5, heavy = 16, wind = 1 },
 	Boot = { scuff = .6, bent = 5, hang = 11, off = 24, hinge = V(0, 1, -1), axis = V(-1, 0, 0), swing = { 0, 66 }, pop = 5, heavy = 14, wind = .6 },
 	Bumper = { scuff = .5, bent = 3, hang = 8, off = 17, hinge = V(-1, 0, 0), axis = V(0, 0, -1), by = "hit", swing = { 0, 22 }, ground = true, heavy = 7, wind = .3 },
+	-- armour, wings, sills, splitters: bolted on, so they hang from one corner and then go
+	Plate = { scuff = .6, bent = 4, hang = 10, off = 18, hinge = V(0, 1, 0), axis = V(0, 0, 1), by = "part", swing = { 0, 34 }, heavy = 9, wind = .5 },
 	Mirror = { scuff = .5, off = 3, heavy = 1.5, bullet = 1.6 },
 	Wiper = { off = 9, heavy = .4 },
 	Window = { glass = true, bent = 4, off = 7.5, shock = 1, bullet = 4 },

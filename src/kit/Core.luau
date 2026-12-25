@@ -1,6 +1,6 @@
 --!native
 --!optimize 2
--- One vehicle, one step. Pure maths: no Roblox objects, no clocks, no stored variables. Everything that changes lives in `s`,
+-- The first car model: Simcade, Arcade, Sim and Cinematic run on it. One vehicle, one step. Pure maths: no Roblox objects, no clocks, no stored variables. Everything that changes lives in `s`,
 -- so the server and every client get the same answer and Roblox can rewind it.
 -- Units: metres, seconds, kilograms, newtons, radians. Car axes: right +X, up +Y, forward -Z. Steering right is positive.
 local Core = {}
@@ -39,6 +39,47 @@ local function curve(k, slide, snap)
 	return slide + (1 - slide) * exp(-(k - 1) * snap)
 end
 Core.curve = curve
+
+-- At full compression the bump stop must hold the body up even when the spring force is capped. Stops the closing speed at each wheel.
+-- q.startX: how far that wheel was pressed in when the step began. q.r: its contact point from the centre of mass.
+function Core.bumpStop(v, w, con, spec, R, U, L, dt)
+	local I, M, travel = spec.inertia, spec.mass, spec.susp.travel
+	for pass = 1, 3 do
+		local changed = false
+		for k = 1, 4 do
+			local q = con[k]
+			if not q.on then continue end
+			local gap = (travel - q.startX) * dot(U, q.n)
+			local minimum = -max(gap, 0) / dt + min(max(-gap, 0) * .2 / dt, 1)
+			local closing = minimum - dot(v + cross(w, q.r), q.n)
+			if closing <= 0 then continue end
+			local torque = cross(q.r, q.n)
+			local spin = R * (dot(torque, R) / I[1]) + U * (dot(torque, U) / I[2]) + L * (dot(torque, L) / I[3])
+			local impulse = closing / (1 / M + dot(torque, spin))
+			v += q.n * (impulse / M)
+			w += spin * impulse
+			changed = true
+		end
+		if not changed then break end
+	end
+	return v, w
+end
+
+-- standing still: rubber sticks. The slip formula fades to nothing near zero speed, so without this a stopped car creeps and shivers.
+function Core.settle(v, w, con, count, dt)
+	if count < 3 or mag(v) >= .5 or mag(w) >= .35 then return v, w end
+	local n = ZERO
+	for k = 1, 4 do if con[k].on then n += con[k].n end end
+	n /= mag(n)
+	if n.y <= .8 then return v, w end
+	local rise = dot(v, n)
+	local k = min(1, dt * 14) -- ease in over about a tenth of a second, then stick
+	local flat = v - n * rise
+	v = n * (abs(rise) < .004 and 0 or rise * .9) + (mag(flat) < .06 and ZERO or flat * (1 - k))
+	w = mag(w) < .02 and ZERO or w * (1 - k)
+	for q = 1, 4 do if con[q].on then con[q].spin *= 1 - k end end
+	return v, w
+end
 
 -- spec: the car's Drive file. style: hooks { input(spec,s,i,c), assist(spec,s,i,c) -> dv, dw }. s: state table, changed in place.
 -- b: { right, up, look, pos, vel, ang } of the centre of mass. inp: { throttle, brake, steer, hand, boost, up, down, analog }.
@@ -110,6 +151,7 @@ function Core.step(spec, style, s, b, inp, cast, dt, out)
 		if d and dot(nrm, U) > .2 then
 			count += 1
 			q.on, q.n, q.x = true, nrm, up0 + W.radius - d
+			q.startX = q.x
 			q.r = hub + U * (up0 - d)
 			local dir = front and L * cos(s.delta) + R * sin(s.delta) or L
 			local f = dir - nrm * dot(dir, nrm) f /= mag(f)
@@ -213,20 +255,7 @@ function Core.step(spec, style, s, b, inp, cast, dt, out)
 		w += R * (dot(T, R) * h / Ix) + U * (dot(T, U) * h / Iy) + L * (dot(T, L) * h / Iz)
 	end
 
-	-- standing still: rubber sticks. The slip formula above fades to nothing near zero speed, so without this a stopped car creeps and shivers.
-	if gas < .03 and boost == 0 and count >= 3 and mag(v) < .5 and mag(w) < .35 then
-		local n = ZERO
-		for k = 1, 4 do if con[k].on then n += con[k].n end end
-		n /= mag(n)
-		local rise = dot(v, n)
-		if n.y > .8 then
-			local k = min(1, dt * 14) -- ease in over about a tenth of a second, then stick
-			local flat = v - n * rise
-			v = n * (abs(rise) < .004 and 0 or rise * .9) + (mag(flat) < .06 and ZERO or flat * (1 - k))
-			w = mag(w) < .02 and ZERO or w * (1 - k)
-			for q = 1, 4 do if con[q].on then con[q].spin *= 1 - k end end
-		end
-	end
+	if gas < .03 and boost == 0 then v, w = Core.settle(v, w, con, count, dt) end
 	-- stability help: nudge the turn rate toward what the steering asked for
 	if spec.stability > 0 and count >= 2 and vf > 4 then
 		local wish = clamp(vf * s.delta / (base + spec.under * vf * vf), -mu0 * G / vf, mu0 * G / vf)
@@ -254,6 +283,7 @@ function Core.step(spec, style, s, b, inp, cast, dt, out)
 		if ew then w += ew end
 	end
 	if out then out.con, out.count, out.beta, out.vf, out.input, out.boost, out.brake, out.rearSlip = con, count, c.beta, vf, i, boost, brk, rearSlip end
+	v, w = Core.bumpStop(v, w, con, spec, R, U, L, dt)
 	return v - v0, w - w0
 end
 return Core

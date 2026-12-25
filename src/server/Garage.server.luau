@@ -46,7 +46,7 @@ local function spawnCar(look, cf) -- look: a row of Config.cars. cf: the spot on
 	shell("Lower", 1.72, .46, W.base + 1.5, .24, 0)
 	shell("Cabin", 1.4, .52, 1.9, .7, .15)
 	People.build(car, root, look, spec)
-	Sim.write(root, specName, require(Kit.Core).state(spec, Sim.styles[specName]))
+	Sim.write(root, Sim.read(root)) -- nothing there yet, so this lays down a fresh state
 	car.Parent = folder
 	return car
 end
@@ -66,6 +66,8 @@ local function person(char)
 	char.DescendantAdded:Connect(tag)
 end
 local was = {}
+local at = {} -- which car in the list each player asked for last
+Players.PlayerRemoving:Connect(function(p) at[p] = nil end)
 local function pressed(player, name)
 	local c = player:FindFirstChild(Sim.CONTEXT)
 	local a = c and c:FindFirstChild(name)
@@ -76,10 +78,31 @@ local function pressed(player, name)
 	return new
 end
 api.pressed = pressed -- pressed(player, action): true once per press. Each action may have one reader only
+-- off the edge of the map: back to the bay, before the engine deletes the car with its driver in it
+local function backToBay(car)
+	local root = car.Root
+	for n, c in Config.cars do
+		if c.id == car.Name then
+			local spot = spots[tostring(n)]
+			root.CFrame = spot.CFrame * CFrame.new(0, Sim.specs[c.spec].cg * S + 1, 0)
+			root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+			return
+		end
+	end
+end
 RunService.PostSimulation:Connect(function(dt)
 	call("step", dt)
+	for _, c in folder:GetChildren() do local r = c:FindFirstChild("Root") if r and r.Position.Y < -40 then backToBay(c) end end
 	for _, p in Players:GetPlayers() do
-		for n, c in Config.cars do if pressed(p, "Car" .. n) then local car = folder:FindFirstChild(c.id) if car then task.spawn(api.enter, p, car) end end end
+		local want
+		for n in Config.cars do if n <= 10 and pressed(p, "Car" .. n) then want = n end end
+		local step = (pressed(p, "CarNext") and 1 or 0) - (pressed(p, "CarBack") and 1 or 0)
+		if step ~= 0 then want = ((at[p] or 0) + step - 1) % #Config.cars + 1 end
+		if want then
+			at[p] = want
+			local car = folder:FindFirstChild(Config.cars[want].id)
+			if car then task.spawn(api.enter, p, car) end
+		end
 	end
 end)
 local function join(p)
@@ -101,14 +124,8 @@ local tune = Instance.new("RemoteEvent")
 tune.Name, tune.Parent = "Tune", RS
 tune.OnServerEvent:Connect(function(p, spec, path, i, value)
 	if not (RunService:IsStudio() or p.UserId == game.CreatorId) then return end
-	local t = Sim.specs[spec]
-	if not t or type(path) ~= "string" or type(value) ~= "number" or value ~= value then return end
-	local keys = path:split(".")
-	for n = 1, #keys - 1 do t = t[keys[n]] if type(t) ~= "table" then return end end
-	local k = keys[#keys]
-	if i then t = t[k] k = i end
-	if type(t) ~= "table" or type(t[k]) ~= "number" then return end
-	t[k] = value
+	if type(spec) ~= "string" or not Sim.specs[spec] or type(path) ~= "string" or type(value) ~= "number" or value ~= value then return end
+	if i ~= nil and type(i) ~= "number" or not Sim.tune(spec, path, i, value) then return end
 	tune:FireAllClients(spec, path, i, value)
 	RS:SetAttribute(("tuned %s %s %s"):format(spec, path, tostring(i or "")):sub(1, 90):gsub("[^%w_]", "_"), value)
 end)

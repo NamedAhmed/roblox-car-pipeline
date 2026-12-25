@@ -3,7 +3,9 @@ local Players, RunService, RS = game:GetService("Players"), game:GetService("Run
 local me = Players.LocalPlayer
 local Sim = require(RS:WaitForChild("Simulation"))
 local Visual, Chase, Hud, Tuner = require(script.Parent:WaitForChild("Visual")), require(script.Parent:WaitForChild("Chase")), require(script.Parent:WaitForChild("Hud")), require(script.Parent:WaitForChild("Tuner"))
+local Seats = require(RS:WaitForChild("CarKit"):WaitForChild("Seats"))
 local folder = workspace:WaitForChild("Cars")
+RunService.PreRender:Connect(function() Seats.mend(folder) end)
 folder.ChildAdded:Connect(function(c) task.spawn(Visual.add, c) end)
 for _, c in folder:GetChildren() do task.spawn(Visual.add, c) end
 local ctx = me:WaitForChild(Sim.CONTEXT)
@@ -24,7 +26,7 @@ local function tap(name, fn)
 	end)
 end
 tap("Camera", function() if current then Chase.next() end end)
-tap("Tune", function() Tuner.toggle(current and current.car:GetAttribute("Spec")) end)
+tap("Tune", function() Tuner.toggle(current and Sim.key(current.root)) end)
 api.tap = tap
 for _, f in script.Parent:WaitForChild("systems"):GetChildren() do
 	local ok, m = pcall(require, f)
@@ -40,12 +42,12 @@ local function jump(on)
 end
 local function mine()
 	local h = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
-	local seat = h and h.SeatPart
+	local seat = Seats.of(h)
 	if h and not seat and current and h.Parent:GetAttribute("Swap") then return current end -- between two seats
 	local root = seat and seat.Parent and seat.Parent:FindFirstChild("Root")
 	return root and Visual.cars[root]
 end
-local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   M customise   R flip   F get out"
+local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   M customise   N style   R flip   F get out"
 RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	dt = math.min(dt, .1)
 	local v = mine()
@@ -56,7 +58,7 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 		api.current = v
 		Chase.reset()
 		jump(v == nil)
-		Tuner.set(v and v.car:GetAttribute("Spec"))
+		Tuner.set(v and Sim.key(v.root))
 		if v then
 			local note = systems.People and systems.People.help() or HELP
 			Hud.note = note

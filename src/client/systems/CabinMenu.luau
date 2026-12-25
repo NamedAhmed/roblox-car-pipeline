@@ -2,6 +2,7 @@
 -- Other features, in start: task.defer(function() api.systems.CabinMenu.entry({ name, order, shown = function(v, seat), state = function(v), use = function(v), outside }) end)
 -- v is the car you sit in (seat = seat name), or with outside = true one you stand beside (seat = nil).
 local UIS = game:GetService("UserInputService")
+local Seats = require(game:GetService("ReplicatedStorage"):WaitForChild("CarKit"):WaitForChild("Seats"))
 local GREY, WHITE = Color3.fromRGB(165, 168, 172), Color3.fromRGB(245, 246, 247)
 local FONT = Font.fromName("BuilderSans", Enum.FontWeight.Bold)
 local Menu = { open = false }
@@ -15,7 +16,8 @@ end
 function Menu.entry(e) table.insert(entries, e) end -- not "add": Main calls that with every car
 function Menu.show()
 	local h = api.me.Character and api.me.Character:FindFirstChildOfClass("Humanoid")
-	local seat = api.current and h and h.SeatPart and h.SeatPart.Name
+	local at = api.current and Seats.of(h)
+	local seat = at and at.Name
 	car = api.current
 	local r, best = h and h.RootPart, 14
 	if not car and r then for root, v in api.Visual.cars do local d = (root.Position - r.Position).Magnitude if d < best then best, car = d, v end end end

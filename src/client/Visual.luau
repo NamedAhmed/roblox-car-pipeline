@@ -6,6 +6,7 @@ local S = Config.S
 local Visual = { cars = {}, added = {}, removed = {} } -- added / removed: functions called with each dressed car
 local ray = RaycastParams.new()
 ray.CollisionGroup = "WheelRay"
+ray.IgnoreWater = true
 local store = Instance.new("Folder")
 store.Name, store.Parent = "CarVisuals", workspace
 
@@ -75,7 +76,7 @@ function Visual.add(car)
 		h.home = h.weld.C0
 	end
 	for _, p in m:GetChildren() do
-		if p:IsA("BasePart") and not p.Name:find("^Wheel_") then
+		if p:IsA("BasePart") and not p.Name:find("^Wheel_") and p.Name ~= "MidL" and p.Name ~= "MidR" then
 			local on = p:GetAttribute("Part")
 			local list = v.parts[on or "Body"] or {}
 			v.parts[on or "Body"] = list
@@ -85,6 +86,19 @@ function Visual.add(car)
 			if p.Name == "Tail" then table.insert(v.brake, p) end
 			if p.Name == "Inside" or p.Name == "Steer" then table.insert(v.inside, p) end
 			weld(p.Name == "Steer" and v.wheel or v.moving[on] and v.moving[on].hub or body, p)
+		end
+	end
+	-- extra axles that only turn (a six-wheeler's middle pair): meshes called MidL and MidR
+	v.extra = {}
+	for n, name in { "MidL", "MidR" } do
+		local big
+		for _, p in m:GetChildren() do if p.Name == name and (not big or p.Size.Y > big.Size.Y) then big = p end end
+		if big then
+			local hub = anchor("Hub" .. name)
+			hub.CFrame = CFrame.new(big.Position)
+			for _, p in m:GetChildren() do if p.Name == name then weld(hub, p) end end
+			hub.Parent = m
+			table.insert(v.extra, { hub = hub, at = big.Position, side = n })
 		end
 	end
 	v.mid = mid
@@ -143,6 +157,7 @@ function Visual.sit(player, v, scale)
 	h.DisplayDistanceType, h.EvaluateStateMachine, h.RequiresNeck, h.BreakJointsOnDeath = Enum.HumanoidDisplayDistanceType.None, false, false, false
 	d.Name = "Rider"
 	d.Parent = store
+	if v.look.closed then for _, q in d:GetDescendants() do if q:IsA("BasePart") or q:IsA("Decal") then q.Transparency = 1 end end end -- a body with no cabin: nobody to draw
 	local rider = { model = d, v = v, rig = rig, limbs = limbs }
 	v.riders[player] = rider
 	return rider
@@ -158,13 +173,14 @@ function Visual.update(dt, mine)
 	local eye = workspace.CurrentCamera.CFrame.Position
 	for root, v in Visual.cars do
 		if not root.Parent then Visual.remove(root) continue end
+		v.spec = Sim.spec(root) -- the driving style can change at any time
 		local cf = root.CFrame
 		local far = (cf.Position - eye).Magnitude
 		if root.Anchored and v.still and v.last == cf and not v.redo then continue end
 		v.redo = nil
 		-- Physics steps do not line up with drawn frames: read straight, a steady car jumps 0 to 2 steps a frame.
 		-- So the picture runs on the car's own speed and is pulled gently onto the physics. This also hides network corrections.
-		local shown = v.shown
+		local shown = v.smoothed
 		if not shown or root.Anchored or (cf.Position - shown.Position).Magnitude > 14 then shown = cf
 		else
 			local w = root.AssemblyAngularVelocity
@@ -181,6 +197,35 @@ function Visual.update(dt, mine)
 			if v.calm > .25 and v.hold then shown = v.hold elseif v.calm > .25 then v.hold = shown end
 		else v.rest, v.calm, v.hold = cf, 0, nil end
 		v.last = cf
+		v.smoothed = shown
+		-- Sample once per corner at the drawn pose. Keep any correction out
+		-- of the next frame's extrapolation so it cannot accumulate.
+		do
+			local spec, st = v.spec, v.stance
+			local limit = spec.susp.travel + .03 - (st and st.ride or 0)
+			local reach = spec.wheels.radius + spec.susp.droop
+			local start = spec.cg
+			local lift = 0
+			local contact = v.contact or {}
+			v.contact = contact
+			for n = 1, 4 do
+				local home = v.offset * v.mid[n]
+				local o = shown * (home + Vector3.yAxis * (start * S))
+				local hit = workspace:Raycast(o, -shown.UpVector * ((start + reach) * S), ray)
+				local x = -spec.susp.droop
+				if hit and hit.Normal:Dot(shown.UpVector) > .2 then
+					x = start + spec.wheels.radius - hit.Distance / S
+				end
+				contact[n] = x
+				lift = math.max(lift, x - limit)
+			end
+			shown += shown.UpVector * (lift * S)
+			for n = 1, 4 do
+				local x = math.max(-spec.susp.droop, contact[n] - lift)
+				-- Follow rising ground immediately, damp only the rebound.
+				v.x[n] = x + math.max(0, v.x[n] - x) * math.exp(-45 * dt)
+			end
+		end
 		v.shown = shown
 		table.insert(parts, v.body) table.insert(frames, shown * v.offset)
 		moveParts(dt, v)
@@ -196,15 +241,10 @@ function Visual.update(dt, mine)
 			v.hand = (v.hand or 0) + (want - (v.hand or 0)) * (1 - math.exp(-18 * dt))
 			table.insert(parts, v.wheel) table.insert(frames, shown * v.offset * v.wheelAt * CFrame.Angles(0, 0, -v.hand))
 		end
-		if far < 700 then
+		do
 			for n = 1, 4 do
 				local m = v.mid[n]
 				local home = v.offset * m -- wheel centre in the car's own space
-				local x = spec.susp.droop * -1
-				local o = shown * Vector3.new(home.X, home.Y + .35 * S, home.Z)
-				local hit = workspace:Raycast(o, -shown.UpVector * ((.35 + spec.susp.droop + spec.wheels.radius) * S), ray)
-				if hit then x = .35 + spec.wheels.radius - hit.Distance / S end
-				v.x[n] += (math.min(x, spec.susp.travel + .03 - (st and st.ride or 0)) - v.x[n]) * (1 - math.exp(-45 * dt))
 				if s then v.turn[n] = (v.turn[n] + s["w" .. n] * dt) % (math.pi * 2) end
 				local steer = n < 3 and s and -s.delta or 0
 				table.insert(parts, v.hubs[n])
@@ -213,16 +253,14 @@ function Visual.update(dt, mine)
 				table.insert(frames, at * CFrame.Angles(-v.turn[n], 0, 0))
 				if v.knuckles then table.insert(parts, v.knuckles[n]) table.insert(frames, at) end -- brake calipers: steer with the wheel, do not spin
 			end
+			for _, e in v.extra do -- sits between the front and rear wheel of its side
+				local home = v.offset * e.at
+				table.insert(parts, e.hub) table.insert(frames, shown * CFrame.new(home.X, home.Y + (v.x[e.side] + v.x[e.side + 2]) / 2 * S, home.Z) * CFrame.Angles(-v.turn[e.side + 2], 0, 0))
+			end
 			local stop = out and out.brake or 0
 			if v.stop ~= (stop > .05) then
 				v.stop = stop > .05
 				for _, p in v.brake do local sa = p:FindFirstChildOfClass("SurfaceAppearance") if sa then pcall(function() sa.EmissiveStrength = v.stop and 5 or .8 end) end end
-			end
-		else -- too far to see the springs work, but the wheels must still travel with the car
-			for n = 1, 4 do
-				table.insert(parts, v.hubs[n])
-				table.insert(frames, shown * v.offset * CFrame.new(v.mid[n]))
-				if v.knuckles then table.insert(parts, v.knuckles[n]) table.insert(frames, frames[#frames]) end
 			end
 		end
 		v.still = still

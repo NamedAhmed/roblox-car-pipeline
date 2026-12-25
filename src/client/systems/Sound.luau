@@ -178,13 +178,7 @@ local function newVoice(v)
 	local eq = make("AudioEqualizer", { LowGain = c.eq[1], MidGain = c.eq[2], HighGain = c.eq[3] }, part)
 	local dark = make("AudioEqualizer", { LowGain = c.eq[1] + 2, MidGain = c.eq[2] - 5, HighGain = c.eq[3] - 20 }, part)
 	wire(eq, filter) wire(dark, filter)
-	local where = {} -- attribute index of the numbers we need from a car that is not ours
-	local list = api.Sim.packs[v.car:GetAttribute("Spec")]
-	for _, k in { "rpm", "gas", "gear", "boost" } do
-		local n = list and table.find(list, k)
-		if n then where[k] = { "s" .. (n - (n - 1) % 3), (n - 1) % 3 } end
-	end
-	return { v = v, c = c, part = part, emitter = emitter, filter = filter, eq = eq, dark = dark, loops = {}, where = where, gas = 0, sq = 0, shift = 0, spool = 0, wobble = random() * 100, t = 0,
+	return { v = v, c = c, part = part, emitter = emitter, filter = filter, eq = eq, dark = dark, loops = {}, gas = 0, sq = 0, shift = 0, spool = 0, wobble = random() * 100, t = 0,
 		parts = {}, tickT = 0, pops = 0, popT = 0, knockT = 0, crashT = 1, was = 0 }
 end
 local function drop(v)
@@ -192,11 +186,13 @@ local function drop(v)
 	if voice then voice.part:Destroy() voices[v] = nil end
 end
 
+local where = {} -- per driving style: which attribute holds each number we need from a car that is not ours
 local function read(voice, key)
-	local w = voice.where[key]
-	if not w then return 0 end
-	local at = voice.v.root:GetAttribute(w[1])
-	return at and (w[2] == 0 and at.X or w[2] == 1 and at.Y or at.Z) or 0
+	local style = api.Sim.style(voice.v.root)
+	local w = where[style]
+	if not w then w = {} where[style] = w for _, k in { "rpm", "gas", "gear", "boost" } do local name, axis, by = api.Sim.slot(style, k) w[k] = name and { name, axis, by } end end
+	local at = w[key] and voice.v.root:GetAttribute(w[key][1])
+	return at and at[w[key][2]] * w[key][3] or 0
 end
 
 -- wheel compression in metres and body velocity tell of knocks, landings and crashes, the same way for every car
@@ -267,7 +263,7 @@ local function update(dt, voice, mine, out, dist)
 
 	local s = mine and out and out.s
 	local rpm, gas, gear, boost
-	if s then rpm, gas, gear, boost = s.rpm, s.gas, s.gear, s.boost
+	if s then rpm, gas, gear, boost = s.rpm, s.gas, s.gear, s.boost or 0
 	else rpm, gas, gear, boost = read(voice, "rpm"), read(voice, "gas"), read(voice, "gear"), read(voice, "boost") end
 	local e = v.spec.engine
 	local rev = clamp((on and rpm or 0) / e.redline, 0, 1.05)

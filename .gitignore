@@ -3,3 +3,7 @@ art/
 __pycache__/
 shots/*.png
 .studio-turn
+tools/bin/
+archive/place-*/
+archive/before-fury/
+*.pyc

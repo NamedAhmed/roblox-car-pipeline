@@ -3,7 +3,7 @@ import os,json
 from studio import Studio
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/src/'
 F=[] # path parts in the game, class, run context, file
-for d,p in (('kit','ReplicatedStorage/CarKit'),('kit/styles','ReplicatedStorage/CarKit/styles'),('kit/vehicles','ReplicatedStorage/CarKit/vehicles')):
+for d,p in (('kit','ReplicatedStorage/CarKit'),('kit/styles','ReplicatedStorage/CarKit/styles'),('kit/behaviours','ReplicatedStorage/CarKit/behaviours'),('kit/vehicles','ReplicatedStorage/CarKit/vehicles')):
     F+=[(p+'/'+f[:-5],'ModuleScript','',R+d+'/'+f) for f in sorted(os.listdir(R+d)) if f.endswith('.luau')]
 F.append(('ReplicatedStorage/Simulation','ModuleScript','',R+'sim/Simulation.luau'))
 F+=[('ReplicatedStorage/Simulation/Client','Script','Client','require(script.Parent).Start()'),('ReplicatedStorage/Simulation/Server','Script','Server','require(script.Parent).Start()')]

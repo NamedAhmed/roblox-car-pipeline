@@ -1,0 +1,78 @@
+== Cinematic
+rest      drifts 0.000 m in 4 s, sits 0.0 cm off its design height, tilt 0.00 deg
+          handbrake on a 12 degree hill: rolls 0.013 m in 3 s
+launch    0-60 4.27 s, 0-100 9.33 s, 0-200 - s, 400 m 16.87 s, worst wheelspin 0.6x peak, wandered 0.0 m sideways
+top       193 km/h in gear 4 at 3854 rpm
+brake     100-0 in 45.6 m, 3.42 s, nose dive -4.6 deg, wheel-lock frames 0, sideways -0.0 m, end angle -0
+brake     100-0 while steering in 45.4 m, 3.35 s, nose dive -4.4 deg, wheel-lock frames 0, sideways 7.4 m, end angle 36
+skid      full right at  40 km/h: 0.75 g, 35 deg/s, radius 12 m, lean 7.1 deg, slide angle up to 15, ended at 26 km/h
+skid      full right at  80 km/h: 0.81 g, 22 deg/s, radius 42 m, lean 7.4 deg, slide angle up to 17, ended at 58 km/h
+skid      full right at 140 km/h: 0.82 g, 15 deg/s, radius 128 m, lean 7.6 deg, slide angle up to 9, ended at 122 km/h
+keys      tap D for .35 s at  60: turning 21 deg/s, heading changed 9.2 deg, swings back -0.2 deg/s, straight again after 0.47 s
+keys      tap D for .35 s at 120: turning 20 deg/s, heading changed 8.1 deg, swings back -1.1 deg/s, straight again after 0.52 s
+keys      tap D for .35 s at 200: turning 18 deg/s, heading changed 6.1 deg, swings back -1.7 deg/s, straight again after 0.50 s
+drift     .35 s handbrake + D at 80, then W+D for 4 s: angle 14 to 40 (average 33), 100% of time drifting, 28 km/h; let go: angle 0, turning -0 deg/s
+drift     .35 s handbrake + D at 80, then W only for 4 s: angle 25 to 42 (average 34), 100% of time drifting, 38 km/h; let go: angle 0, turning -1 deg/s
+          switch sides: -32 degrees to 10, 65 km/h
+slalom    left-right keys every .8 s at 70: worst slide 7 deg, peak turn 38 deg/s, speed left 80; after letting go slide 0.0, turn 0.1
+slalom    left-right keys every .8 s at 110: worst slide 8 deg, peak turn 32 deg/s, speed left 105; after letting go slide 0.1, turn 0.3
+lift      mid-corner at 110, let off the gas: slide -11.5 grows to 11.9 deg
+          floor it mid-corner at 60: slides to 38 deg
+weave     lane change at 200: worst slide 1.8 deg, ends turning -0.0 deg/s
+ramp      2.2 m ramp at 60: 1.02 s in the air, top 3.5 m, body touched ground: true, then 57 km/h, pitch 1, upright
+ramp      2.2 m ramp at 110: 1.47 s in the air, top 4.8 m, body touched ground: true, then 87 km/h, pitch 1, upright
+bumps     8 cm bumps at 90: body moves 2.5 cm, a wheel is off the ground 0% of the time, wandered 0.0 m
+roll      violent left-right flick. 60: lean 8 | 90: lean 9 | 120: lean 9 | 160: lean 9
+reverse   brake to stop then reverse 3 s: gear -1, -41 km/h; steering right turns the nose left (correct)
+hslide    50 km/h, hand .5 s + D, then W+D for 3.5 s: angle 0 to 44, 46% of time in 20-50, now 21 km/h, heading 170
+hslide    50 km/h, hand .5 s + D, then W only for 3.5 s: angle 0 to 41, 69% of time in 20-50, now 29 km/h, heading 166
+hslide    70 km/h, hand .5 s + D, then W+D for 3.5 s: angle 0 to 43, 47% of time in 20-50, now 38 km/h, heading 119
+hslide    70 km/h, hand .5 s + D, then W only for 3.5 s: angle 0 to 43, 61% of time in 20-50, now 48 km/h, heading 102
+hslide    90 km/h, hand .5 s + D, then W+D for 3.5 s: angle 1 to 44, 44% of time in 20-50, now 59 km/h, heading 95
+hslide    90 km/h, hand .5 s + D, then W only for 3.5 s: angle 0 to 44, 49% of time in 20-50, now 74 km/h, heading 63
+body      launch squat 3.2 deg nose up
+          100-0 hard stop: nose dive -4.6 deg, then 0 soft wallows, steady 0.8 s after stopping
+limit     flick right-left, plain/with handbrake, lean in deg or FLIP: 80: 9(2)/8(5)  100: 9(3)/8(11)  120: 8(4)/8(14)  130: 8(4)/FLIP  140: 8(4)/FLIP  160: 8(5)/FLIP
+          sideways landing from .6 m drop (m/s sideways): 8 m/s: ok  12 m/s: ok  16 m/s: ok  20 m/s: FLIP  25 m/s: FLIP  30 m/s: FLIP
+potholes  10 cm kerb clipped by the right wheels at  50: body heaves 4 cm, rolls 3.1, pitches 1.2 deg, ends -0.0 m off line, heading -0.0 deg off, 0.0 deg/s
+potholes  10 cm kerb clipped by the right wheels at  90: body heaves 3 cm, rolls 2.8, pitches 0.6 deg, ends -0.0 m off line, heading -0.0 deg off, 0.0 deg/s
+potholes  10 cm kerb clipped by the right wheels at 130: body heaves 3 cm, rolls 2.5, pitches 0.5 deg, ends 0.0 m off line, heading 0.0 deg off, 0.0 deg/s
+potholes  12 cm pothole under the left wheels at  50: body heaves 3 cm, rolls 2.0, pitches 0.8 deg, ends -0.0 m off line, heading -0.0 deg off, 0.0 deg/s
+potholes  12 cm pothole under the left wheels at  90: body heaves 2 cm, rolls 1.7, pitches 0.5 deg, ends -0.0 m off line, heading -0.0 deg off, 0.0 deg/s
+potholes  12 cm pothole under the left wheels at 130: body heaves 2 cm, rolls 1.4, pitches 0.3 deg, ends -0.0 m off line, heading -0.0 deg off, 0.0 deg/s
+floorit   full right + floor it from 25 km/h, 6 s: slide up to 16 deg, fastest spin 70 deg/s, ends 23 km/h, lowest speed 18
+floorit   full right + floor it from 40 km/h, 6 s: slide up to 41 deg, fastest spin 66 deg/s, ends 20 km/h, lowest speed 12
+floorit   full right + floor it from 60 km/h, 6 s: slide up to 42 deg, fastest spin 46 deg/s, ends 27 km/h, lowest speed 24
+floorit   full right + floor it from 80 km/h, 6 s: slide up to 41 deg, fastest spin 33 deg/s, ends 33 km/h, lowest speed 33
+revturn   reversing at 40 km/h, flick right: turned 194 deg, then 49 km/h forward, heading 166 off
+revturn   reversing at 40 km/h, flick left: turned 194 deg, then 49 km/h forward, heading 166 off
+revturn   reversing at 55 km/h, flick right: turned 199 deg, then 50 km/h forward, heading 161 off
+revturn   reversing at 55 km/h, flick left: turned 199 deg, then 50 km/h forward, heading 161 off
+revturn   reversing at 70 km/h, flick right: turned 205 deg, then 61 km/h forward, heading 155 off
+revturn   reversing at 70 km/h, flick left: turned 205 deg, then 61 km/h forward, heading 155 off
+odd       handbrake alone at 190: slide up to 0 deg, 135 km/h after 4 s, turned 0 deg
+          full lock + 60% throttle from standstill, 4 s: moved 9.3 m, turned 144 deg, 17 km/h
+          W and S together at 80, 3 s: 22 km/h, heading -0.0
+          full brake at 100 with the left wheels on ice: stops in 56 m, heading 43 deg, 28 km/h left
+          floor it from standstill with the left wheels on ice: heading -13 deg after 21 m
+jturn     50 km/h right: turned 164 deg, then 26 km/h forward, heading 164 off, peak sideways speed 8 m/s
+jturn     50 km/h left: turned 164 deg, then 26 km/h forward, heading 164 off, peak sideways speed 8 m/s
+jturn     60 km/h right: turned 185 deg, then 19 km/h forward, heading 176 off, peak sideways speed 11 m/s
+jturn     60 km/h left: turned 185 deg, then 19 km/h forward, heading 176 off, peak sideways speed 11 m/s
+jturn     70 km/h right: turned 201 deg, then 11 km/h forward, heading 160 off, peak sideways speed 14 m/s
+jturn     70 km/h left: turned 201 deg, then 11 km/h forward, heading 160 off, peak sideways speed 14 m/s
+analog    stick 0.3 at  50 km/h: 0.39 g, 16 deg/s, lean -3.6, slide up to 1 deg, 50 km/h
+analog    stick 0.6 at  50 km/h: 0.77 g, 32 deg/s, lean -6.9, slide up to 4 deg, 50 km/h
+analog    stick 1.0 at  50 km/h: 0.79 g, 30 deg/s, lean -6.6, slide up to 11 deg, 42 km/h
+analog    stick 0.3 at 100 km/h: 0.65 g, 13 deg/s, lean -5.9, slide up to 5 deg, 100 km/h
+analog    stick 0.6 at 100 km/h: 0.85 g, 16 deg/s, lean -7.6, slide up to 11 deg, 90 km/h
+analog    stick 1.0 at 100 km/h: 0.81 g, 16 deg/s, lean -7.3, slide up to 9 deg, 89 km/h
+analog    stick 0.3 at 150 km/h: 0.72 g, 10 deg/s, lean -6.4, slide up to 6 deg, 141 km/h
+analog    stick 0.6 at 150 km/h: 0.86 g, 13 deg/s, lean -7.7, slide up to 9 deg, 132 km/h
+analog    stick 1.0 at 150 km/h: 0.83 g, 12 deg/s, lean -7.2, slide up to 9 deg, 129 km/h
+trail      70 km/h, half stick for 2 s with brake 0.0: turning 24.4 deg/s, heading 45, 61 km/h, slide up to 5
+trail      70 km/h, half stick for 2 s with brake 0.3: turning 28.6 deg/s, heading 49, 44 km/h, slide up to 6
+trail      70 km/h, half stick for 2 s with brake 0.6: turning 29.3 deg/s, heading 46, 29 km/h, slide up to 5
+trail     110 km/h, half stick for 2 s with brake 0.0: turning 15.6 deg/s, heading 36, 96 km/h, slide up to 8
+trail     110 km/h, half stick for 2 s with brake 0.3: turning 27.6 deg/s, heading 42, 78 km/h, slide up to 13
+trail     110 km/h, half stick for 2 s with brake 0.6: turning 12.6 deg/s, heading 34, 66 km/h, slide up to 10

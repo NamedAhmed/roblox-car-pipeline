@@ -183,7 +183,7 @@ function People.start(a)
 end
 function People.help()
 	local h = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
-	local seat = h and h.SeatPart
+	local seat = Seats.of(h)
 	if seat and seat:GetAttribute("Kind") ~= "drive" then return "Right mouse lean out   V change seat   C camera   F get out" end
 end
 function People.mine() return People.riders[me] end
@@ -193,7 +193,7 @@ local function draw(R, dt)
 	R.dt = dt
 	local cam = workspace.CurrentCamera
 	local mine = R.p == me
-	local want = R.char:GetAttribute("Look") or Vector3.zero
+	local want = R.p:GetAttribute("Look") or Vector3.zero
 	if mine and v.shown then
 		local d = v.shown:VectorToObjectSpace(cam.CFrame.LookVector)
 		want = V(math.atan2(-d.X, -d.Z), math.asin(math.clamp(d.Y, -1, 1)) + (api.Chase.inside() and 0 or .15), 0)
@@ -263,7 +263,7 @@ function People.update(dt)
 	for _, p in Players:GetPlayers() do
 		local char = p.Character
 		local h = char and char:FindFirstChildOfClass("Humanoid")
-		local seat = h and h.SeatPart
+		local seat = Seats.of(h)
 		local v = seat and seat:GetAttribute("Index") and api.Visual.cars[seat.Parent:FindFirstChild("Root")]
 		local R = People.riders[p]
 		if R and (R.char ~= char or not R.model.Parent or v and v ~= R.v or v and R.leaving) then finish(R) R = nil end

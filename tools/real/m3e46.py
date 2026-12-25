@@ -1,0 +1,17 @@
+# BMW M3 E46 by Marcio Meireles, CC BY 4.0, sketchfab.com/3d-models/f1b00ff37d504629b10031da32bc7497
+import sys; sys.path.insert(0,'tools'); from real_kit import *
+load('f1b00',length=4.492,turn=0,drop=[])
+paint(['Car_Paint_-_All_Colors'],(.03,.17,.42),flake=0,metal=0)
+paint(['Car_Paint_-_All_Colors_-_Calipers.001'],(.03,.03,.033),flake=0,metal=0)
+metal(['Alu_ext'],(.68,.69,.71),.2)
+metal(['Brake_Disc'],(.42,.42,.43),.3); metal(['Brake_Hub'],(.12,.12,.12),.45)
+chrome(['Metal_-_Chrome_-_Rough_0.003','Metal_-_Chrome','Headlight_Metal'])
+chrome(['Metal_-_Chrome_-_Rough-dark'],(.3,.3,.31),.12)
+metal(['Metal_-_Chrome_-_Rough_0.2'],(.6,.6,.61),.2)
+rubber(['tire-low','Rubber','Rubber_-_Black'])
+plastic(['Plastic_ext_gloss'],(.012,.012,.013),.15); plastic(['Plastic_ext_matt','Internals','Black_Diffuse','Plastic_int_matt'],rough=.6); plastic(['Window_Border'],(.01,.01,.011),.35)
+leather(['Leather_BK_glossy','Momo_leather'],(.03,.028,.027))
+glass(['Glass_ext','Glass_ext-tinted','Glass-clear','glass-simple','Glass_-_Clear_-_Bumps','Glass_-_Clear'],clear=.85)
+lamp(['Glass_-_Clear_-_Ridged_-_UV']); lamp(['Glass_ext-red','Glass_-_Red_-_Bump','Glass_-_Red_-_Rough_0.4'],(.8,.02,.01))
+light(['Headlamp_bulb'],e=3)
+finish('m3e46')

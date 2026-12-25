@@ -1,0 +1,65 @@
+== Full sim
+rest      drifts 0.000 m in 4 s, sits -0.0 cm off its design height, tilt 0.00 deg
+          handbrake on a 12 degree hill: rolls 0.002 m in 3 s
+launch    0-60 2.93 s, 0-100 5.48 s, 0-200 19.30 s, 400 m 13.65 s, worst wheelspin 3.0x peak, wandered 0.0 m sideways
+top       233 km/h in gear 6 at 8348 rpm
+brake     100-0 in 41.2 m, 3.00 s, nose dive -1.2 deg, wheel-lock frames 384, sideways 0.0 m, end angle 0
+brake     100-0 while steering in 41.2 m, 3.02 s, nose dive -1.2 deg, wheel-lock frames 385, sideways 0.9 m, end angle 7
+skid      full right at  40 km/h: 0.90 g, 45 deg/s, radius 14 m, lean 2.1 deg, slide angle up to 1, ended at 40 km/h
+skid      full right at  80 km/h: 0.75 g, 60 deg/s, radius -9 m, lean 2.2 deg, slide angle up to 90, ended at -33 km/h
+skid      full right at 140 km/h: 0.96 g, 34 deg/s, radius 36 m, lean 2.3 deg, slide angle up to 44, ended at 77 km/h
+keys      tap D for .35 s at  60: turning 33 deg/s, heading changed 11.9 deg, swings back -0.0 deg/s, straight again after 0.47 s
+keys      tap D for .35 s at 120: turning 20 deg/s, heading changed 8.3 deg, swings back -0.6 deg/s, straight again after 0.57 s
+keys      tap D for .35 s at 200: turning 12 deg/s, heading changed 4.4 deg, swings back -1.1 deg/s, straight again after 0.52 s
+drift     .35 s handbrake + D at 80, then W+D for 4 s: angle 3 to 90 (average 41), 59% of time drifting, -18 km/h; let go: angle 0, turning -0 deg/s
+drift     .35 s handbrake + D at 80, then W only for 4 s: angle 0 to 3 (average 0), 0% of time drifting, 127 km/h; let go: angle -0, turning 0 deg/s
+          switch sides: -58 degrees to -27, -34 km/h
+slalom    left-right keys every .8 s at 70: worst slide 6 deg, peak turn 37 deg/s, speed left 76; after letting go slide -0.0, turn 0.0
+slalom    left-right keys every .8 s at 110: worst slide 9 deg, peak turn 37 deg/s, speed left 96; after letting go slide 10.1, turn -15.1
+lift      mid-corner at 110, let off the gas: slide -3.4 grows to 12.5 deg
+          floor it mid-corner at 60: slides to 90 deg
+weave     lane change at 200: worst slide 2.1 deg, ends turning -0.0 deg/s
+ramp      2.2 m ramp at 60: 1.03 s in the air, top 3.4 m, body touched ground: true, then 66 km/h, pitch 0, upright
+ramp      2.2 m ramp at 110: 1.47 s in the air, top 4.5 m, body touched ground: true, then 98 km/h, pitch 0, upright
+bumps     8 cm bumps at 90: body moves 3.2 cm, a wheel is off the ground 31% of the time, wandered 0.0 m
+roll      violent left-right flick. 60: lean 2 | 90: lean 2 | 120: lean 2 | 160: lean 2
+reverse   brake to stop then reverse 3 s: gear -1, -29 km/h; steering right turns the nose left (correct)
+heat      circle at 100 km/h, 100% lock, tyre heat (1 = best, above 1.15 loses grip): 10s 0.82, 30s 0.97, 50s 1.06, 70s 1.10, 90s 1.13
+heat      circle at 100 km/h, 60% lock, tyre heat (1 = best, above 1.15 loses grip): 10s 0.74, 30s 0.81, 50s 0.84, 70s 0.86, 90s 0.87
+          long sideways slide: heat 5s 0.69, 15s 0.69, 25s 0.68, 30s 0.67, speed 201 km/h
+flick     2nd at 60: slide goes 10 to 30 deg in 0.45 s with no reaction. After a .25 s reaction, lift + one counter-steer key tap: 0.06 s tap: worst 89, ends 0 | 0.10 s tap: worst 90, ends 0 | 0.15 s tap: worst 90, ends 0 | 0.22 s tap: worst 90, ends -2 | hold key from 5 deg after 0.20 s: worst 19, ends 4 | hold key from 7 deg after 0.25 s: worst 30, ends -30
+flick     3rd at 90: slide goes 10 to 30 deg in 0.70 s with no reaction. After a .25 s reaction, lift + one counter-steer key tap: 0.06 s tap: worst 81, ends -82 | 0.10 s tap: worst 84, ends -84 | 0.15 s tap: worst 84, ends -85 | 0.22 s tap: worst 64, ends -64 | hold key from 5 deg after 0.20 s: worst 13, ends -10 | hold key from 7 deg after 0.25 s: worst 21, ends 5
+flick     4th at 120: slide goes 10 to 30 deg in 1.17 s with no reaction. After a .25 s reaction, lift + one counter-steer key tap: 0.06 s tap: worst 40, ends -40 | 0.10 s tap: worst 41, ends -41 | 0.15 s tap: worst 32, ends -32 | 0.22 s tap: worst 12, ends 0 | hold key from 5 deg after 0.20 s: worst 12, ends -3 | hold key from 7 deg after 0.25 s: worst 16, ends -3
+warm      tyre heat 0.70: 50 km/h 0.93 g, 100 km/h 1.01 g, 150 km/h 1.07 g
+warm      tyre heat 1.00: 50 km/h 1.02 g, 100 km/h 1.08 g, 150 km/h 1.12 g
+warm      tyre heat 1.50: 50 km/h 0.97 g, 100 km/h 1.02 g, 150 km/h 1.05 g
+warm      tyre heat 2.00: 50 km/h 0.90 g, 100 km/h 0.95 g, 150 km/h 0.97 g
+pedal     100-0 on warm tyres by pedal: 0.50: 38.2 m (lock F0 R0) | 0.55: 35.5 m (lock F0 R0) | 0.60: 34.3 m (lock F31 R0) | 0.65: 36.1 m (lock F105 R0) | 0.70: 36.3 m (lock F113 R0) | 1.00: 37.8 m (lock F132 R96)
+          skilled (backs off at lock-up): 38.4 m (lock F0 R0)
+          key held all the way: 37.7 m (lock F97 R53); key gets to just under lock-up in 0.11 s
+          key pulsed 0.30 on, 0.15 off: 47.2 m (lock F0 R0)
+          key pulsed 0.50 on, 0.12 off: 36.6 m (lock F73 R0)
+liftoff   100 km/h, steady 0.5 g with 35% lock: lift: turn 9 -> 13 deg/s, slide -1.4 -> 1.9 | trail-brake 40%: turn -> 19 deg/s, slide up to 4.0
+liftoff   100 km/h, steady 0.7 g with 50% lock: lift: turn 14 -> 21 deg/s, slide -2.3 -> 3.4 | trail-brake 40%: turn -> 24 deg/s, slide up to 7.3
+liftoff   100 km/h, steady 1.0 g with 70% lock: lift: turn 20 -> 43 deg/s, slide -3.5 -> 17.3 | trail-brake 40%: turn -> 21 deg/s, slide up to 6.3
+liftoff   150 km/h, steady 0.6 g with 35% lock: lift: turn 8 -> 11 deg/s, slide -1.9 -> 2.9 | trail-brake 40%: turn -> 17 deg/s, slide up to 5.6
+liftoff   150 km/h, steady 0.8 g with 50% lock: lift: turn 11 -> 19 deg/s, slide -3.0 -> 5.7 | trail-brake 40%: turn -> 18 deg/s, slide up to 6.6
+liftoff   150 km/h, steady 1.1 g with 70% lock: lift: turn 15 -> 27 deg/s, slide -4.3 -> 13.4 | trail-brake 40%: turn -> 15 deg/s, slide up to 5.3
+catch     full throttle at 60 in 2nd, full right -> no reaction: worst 90 deg, ends 0 deg at -3 km/h | lifts off: worst 90 deg, ends 0 deg at -6 km/h | counter-steers (key taps): worst 90 deg, ends 0 deg at -2 km/h | lift + counter-steer (key taps): worst 68 deg, ends 13 deg at 9 km/h | lift + counter-steer (analog wheel): worst 22 deg, ends 3 deg at 78 km/h
+catch     full throttle at 90 in 3rd, full right -> no reaction: worst 90 deg, ends -33 deg at -21 km/h | lifts off: worst 44 deg, ends 12 deg at 14 km/h | counter-steers (key taps): worst 90 deg, ends 6 deg at -28 km/h | lift + counter-steer (key taps): worst 34 deg, ends -33 deg at 59 km/h | lift + counter-steer (analog wheel): worst 13 deg, ends 2 deg at 109 km/h
+catch     full throttle at 120 in 4th, full right -> no reaction: worst 90 deg, ends 2 deg at -50 km/h | lifts off: worst 14 deg, ends -12 deg at 79 km/h | counter-steers (key taps): worst 74 deg, ends -75 deg at 28 km/h | lift + counter-steer (key taps): worst 21 deg, ends 1 deg at 98 km/h | lift + counter-steer (analog wheel): worst 10 deg, ends -1 deg at 132 km/h
+hold      aim for 12 deg at 100 km/h with a wheel (lift to start, then steer and feather gas): 0% of the time within 7 to 19 deg, range 3 to 7, ends at 108 km/h
+hold      aim for 18 deg at 100 km/h with a wheel (lift to start, then steer and feather gas): 67% of the time within 10 to 28 deg, range 4 to 34, ends at 28 km/h
+hold      aim for 25 deg at 100 km/h with a wheel (lift to start, then steer and feather gas): 15% of the time within 15 to 40 deg, range 0 to 90, ends at 14 km/h
+hold      aim for 18 deg at 130 km/h with a wheel (lift to start, then steer and feather gas): 13% of the time within 10 to 28 deg, range 4 to 12, ends at 135 km/h
+downshift lift in gear 4 (3920 rpm): turn 17 -> 22 deg/s, slide up to 3.7, 88 km/h | lift in gear 3 (4622 rpm): turn 17 -> 23 deg/s, slide up to 4.2, 86 km/h | lift in gear 3 (4605 rpm): turn 17 -> 23 deg/s, slide up to 4.2, 86 km/h
+odd       handbrake held 1 s at 200: slide 0 at the end, 152 km/h, spin -0 deg/s
+          full lock + full throttle from standstill 4 s: 6 km/h, turning 58 deg/s (a donut), tyre heat 0.71
+          W and S together at 80: 37 km/h after 3 s, nothing odd: ok
+          left wheels on tarmac, right on ice at 80, throttle: heading changed 2 deg
+          parked: creeps 0.000 m in 5 s
+          dropped 1.2 m while sliding sideways at 100: ends upright, 80 km/h
+lowrev    full throttle pull: gear 1 at 8 km/h (4300 rpm): 0.59 g, gear 1 at 15 km/h (4300 rpm): 0.58 g, gear 1 at 25 km/h (4300 rpm): 0.57 g, gear 2 at 25 km/h (4300 rpm): 0.43 g, gear 2 at 40 km/h (4300 rpm): 0.41 g, gear 3 at 40 km/h (4300 rpm): 0.34 g, gear 4 at 60 km/h (4300 rpm): 0.27 g, gear 6 at 80 km/h (4300 rpm): 0.19 g
+          pressing down 5 times at 200 km/h: ends in gear 4 (a downshift that would pass 9200 rpm is refused)
+          full throttle in 1st from 15 km/h: gains 18 km/h in 1 s with no shift
+launch2   0-100 with a good launch (throttle held at the edge of wheelspin): good shifts (7900 rpm) 4.97 s | late by .3 s 4.98 s | missed (bounces off the limiter .7 s) 5.17 s | early (6000 rpm) 5.92 s | lazy (5000 rpm) 6.67 s

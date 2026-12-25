@@ -1,0 +1,63 @@
+== Arcade
+rest      drifts 0.000 m in 4 s, sits -0.0 cm off its design height, tilt 0.00 deg
+          handbrake on a 12 degree hill: rolls 0.000 m in 3 s
+launch    0-60 1.60 s, 0-100 2.87 s, 0-200 8.77 s, 400 m 10.50 s, worst wheelspin 0.9x peak, wandered 0.0 m sideways
+top       301 km/h in gear 6 at 7332 rpm
+          2.5 s of boost from 180: 287 km/h, boost left 0.12
+brake     100-0 in 23.7 m, 1.78 s, nose dive -0.8 deg, wheel-lock frames 0, sideways 0.0 m, end angle 0
+brake     100-0 while steering in 23.9 m, 1.85 s, nose dive -0.8 deg, wheel-lock frames 0, sideways 6.1 m, end angle 48
+skid      full right at  40 km/h: 1.32 g, 66 deg/s, radius 10 m, lean 1.7 deg, slide angle up to 1, ended at 40 km/h
+skid      full right at  80 km/h: 1.42 g, 36 deg/s, radius 35 m, lean 1.9 deg, slide angle up to 3, ended at 80 km/h
+skid      full right at 140 km/h: 1.51 g, 22 deg/s, radius 103 m, lean 1.9 deg, slide angle up to 4, ended at 140 km/h
+keys      tap D for .35 s at  60: turning 47 deg/s, heading changed 19.2 deg, swings back -0.6 deg/s, straight again after 0.25 s
+keys      tap D for .35 s at 120: turning 32 deg/s, heading changed 13.5 deg, swings back -2.7 deg/s, straight again after 0.22 s
+keys      tap D for .35 s at 200: turning 24 deg/s, heading changed 9.9 deg, swings back -5.5 deg/s, straight again after 0.62 s
+drift     .35 s handbrake + D at 80, then W+D for 4 s: angle 53 to 53 (average 53), 100% of time drifting, 48 km/h; let go: angle 0, turning -0 deg/s
+drift     .35 s handbrake + D at 80, then W only for 4 s: angle 0 to 0 (average 0), 0% of time drifting, 167 km/h; let go: angle 0, turning 0 deg/s
+          switch sides: -53 degrees to 53, 53 km/h
+slalom    left-right keys every .8 s at 70: worst slide 5 deg, peak turn 52 deg/s, speed left 119; after letting go slide -0.0, turn -0.0
+slalom    left-right keys every .8 s at 110: worst slide 5 deg, peak turn 50 deg/s, speed left 126; after letting go slide -0.0, turn -0.0
+lift      mid-corner at 110, let off the gas: slide -4.4 grows to 4.4 deg
+          floor it mid-corner at 60: slides to 11 deg
+weave     lane change at 200: worst slide 5.7 deg, ends turning 0.0 deg/s
+ramp      2.2 m ramp at 60: 1.28 s in the air, top 3.8 m, body touched ground: true, then 93 km/h, pitch 0, upright
+ramp      2.2 m ramp at 110: 1.78 s in the air, top 4.9 m, body touched ground: true, then 114 km/h, pitch 0, upright
+bumps     8 cm bumps at 90: body moves 4.1 cm, a wheel is off the ground 4% of the time, wandered 0.0 m
+roll      violent left-right flick. 60: lean 2 | 90: lean 2 | 120: lean 2 | 160: lean 2
+reverse   brake to stop then reverse 3 s: gear -1, -40 km/h; steering right turns the nose left (correct)
+drifts     55 km/h: angle 54-54, lowest speed 93% of entry, radius 14 m, drifting 100%, lean -1.9
+drifts     88 km/h: angle 53-53, lowest speed 90% of entry, radius 31 m, drifting 100%, lean -1.9
+drifts    154 km/h: angle 52-53, lowest speed 91% of entry, radius 97 m, drifting 100%, lean -2.0
+drifts    221 km/h: angle 47-48, lowest speed 93% of entry, radius 196 m, drifting 100%, lean -2.0
+drifts    280 km/h: angle 42-43, lowest speed 94% of entry, radius 303 m, drifting 100%, lean -2.2
+odd       drift on ice from 100: angle 53, speed 104 km/h, radius 145 m
+          drift with one side on ice: angle up to 53, drifting 1
+          drift over 8 cm bumps at 90: roll up to 5, angle -53, upright
+          drift on a 12 degree slope: drifting 1, angle -53, upright
+          W and S together with handbrake + D: drifting 0, speed 61 km/h
+          drift then lift off the gas for 3 s: drifting 1, angle -37, speed 86% of start, radius 40 m
+          brake held in a drift: drifting 0, speed 66 km/h, angle -2
+air       ramp at 120, straight: 1.7 s airborne, at touchdown roll 0 pitch 0, ends upright, drifting 0
+air       ramp at 120, steering: 1.3 s airborne, at touchdown roll -1 pitch 0, ends upright, drifting 0
+air       ramp at 120, drifting: 1.6 s airborne, at touchdown roll -1 pitch 0, ends upright, drifting 1
+release   from  60: left drift at 66 km/h, angle under 3 deg after 0.53 s (wobble after 2.3 deg), then 123 km/h 2 s later, drifting flag 0
+release   from 120: left drift at 119 km/h, angle under 3 deg after 0.53 s (wobble after 2.4 deg), then 163 km/h 2 s later, drifting flag 0
+release   from 220: left drift at 213 km/h, angle under 3 deg after 0.52 s (wobble after 2.3 deg), then 240 km/h 2 s later, drifting flag 0
+          short drift (1 s): 107 km/h out, 162 km/h 3 s later; long drift (3 s) needs t>=1.5 for the launch
+angle     analog steer to slide angle at 100 km/h: 0.15: 3 deg | 0.30: 28 deg | 0.50: 35 deg | 0.75: 44 deg | 1.00: 53 deg
+          swing to the other side at 120: crosses to +20 deg after 0.60 s, biggest angle 53, speed 97%, drifting 1
+          0.1 s tap of A during a D drift: 53 -> 49 deg, back to 53, still drifting 1
+boost     3 s drift at 100 km/h fills to 0.68
+          3 s drift at 220 km/h fills to 0.95
+          boost for 2 s inside a drift: 106 -> 153 km/h, angle -52, boost left 0.65, drifting 1
+          boost held from   0 km/h: 341 km/h after 25 s, +100 km/h in 1.5 s
+          boost held from 100 km/h: 341 km/h after 25 s, +100 km/h in 1.9 s
+          boost held from 200 km/h: 341 km/h after 25 s, +100 km/h in 2.4 s
+          boost held from 290 km/h: 341 km/h after 25 s, +100 km/h in - s
+entry     brake tap + D at 100: drifting 1, angle -52
+          braking 1 s with D (no tap): drifting 0
+          handbrake + D at 35 km/h: drifting 1
+          handbrake + D at 45 km/h: drifting 1
+          handbrake held at 200 for 3 s: drifting 0, worst angle 0, speed 172 km/h
+          handbrake held at 200 with D for 3 s: drifting 1, worst angle 49, speed 194 km/h
+          standstill, handbrake + full lock + gas 1.5 s: speed 12 km/h, turned 39 deg

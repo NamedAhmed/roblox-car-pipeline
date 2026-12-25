@@ -32,7 +32,7 @@ function Wheels.read(dt, v, every)
 	t.wait -= dt
 	local look = not t.live and t.wait <= 0
 	if look then t.wait = every end
-	local s = t.live and out.s or look and Sim.read(root, v.car:GetAttribute("Spec"))
+	local s = t.live and out.s or look and Sim.read(root)
 	if s then t.rpm, t.gas, t.gear, t.steer = s.rpm, s.gas, s.gear, s.delta end
 	t.speed = root.AssemblyLinearVelocity.Magnitude / S
 	t.slip, t.rough = 0, 0

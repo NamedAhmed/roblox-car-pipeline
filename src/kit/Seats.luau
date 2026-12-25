@@ -127,6 +127,27 @@ function Seats.free(car, name)
 	local seat = car:FindFirstChild(name)
 	return seat and seat:IsA("Seat") and not seat.Occupant and seat or nil
 end
+-- The seat somebody is in. On a player's own device Humanoid.SeatPart sometimes stays empty for good after sitting down (Server Authority), the seat itself is always right.
+local last = setmetatable({}, { __mode = "k" })
+function Seats.of(h)
+	if not h then return end
+	if h.SeatPart then return h.SeatPart end
+	local s = last[h]
+	if s and s.Parent and s.Occupant == h then return s end
+	last[h] = nil
+	local cars = workspace:FindFirstChild("Cars")
+	if not h.Sit or not cars then return end
+	for _, c in cars:GetChildren() do for _, p in c:GetChildren() do if p:IsA("Seat") and p.Occupant == h then last[h] = p return p end end end
+end
+-- Client, every frame. The same prediction slip switches the seat's weld off, and the person drops through the ground. Switch it back on.
+function Seats.mend(folder)
+	for _, c in folder:GetChildren() do
+		for _, p in c:GetChildren() do
+			local w = p:IsA("Seat") and p.Occupant and p:FindFirstChild("SeatWeld")
+			if w and not w.Enabled then w.Enabled = true end
+		end
+	end
+end
 -- What F does for somebody on foot: the car, and a seat name or "Boot". Server and client ask the same question.
 local REACH, BOOT, SLOW = 9, 6, 6 * S -- studs from a door, studs from the boot, fastest car you can climb into
 function Seats.choose(folder, specs, from)
@@ -145,6 +166,7 @@ function Seats.choose(folder, specs, from)
 		for _, s in list do if (s.door or not list.names.Boot) and Seats.free(c, s.name) then try(s.reach, s.name, REACH) end end
 		if list.names.Boot and not c:GetAttribute("Broken_Boot") then try(list.boot, "Boot", BOOT) end
 	end
+	if car and what ~= "Boot" and Seats.free(car, "DriverSeat") then what = "DriverSeat" end -- an empty wheel comes first, whichever door you are at. V changes seat
 	return car, what
 end
 return Seats

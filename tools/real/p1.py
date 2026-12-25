@@ -1,0 +1,16 @@
+import sys; sys.path.insert(0,'tools'); from real_kit import *
+load('e791b',length=4.588,turn=180,drop=['Icosphere'])   # Icosphere: stray ball that lifted the car off the road
+O=(.80,.13,.006)
+paint(['material_13','a_001dd8e00','yellow'],O,flake=.3)
+pbr(['carbon','carbon3_black3'],(.014,.014,.015),.3,.25,Coat_Weight=1,Coat_Roughness=.04)
+plastic(['carbon3_black0','carbon3_black8','carbon3_black9','inner_mirror','STEE','speaker','roro','doohole','INTOR','a_001dd8e011','a_000f01','a_001dd8e0','cengine','material_0'])
+leather(['moket2_grey31','moket2_grey30'],(.02,.02,.021))
+rubber(['wheel','rubber'])
+metal(['material_38'],(.30,.31,.33),.22)
+metal(['metal','DISK','susp_metal','a_003702b0','a_003702b00','a_003702b01','a_003702b02','Material__191','Material__1926','Material__1927','wheel0','wheel1','wheel2','a_005300001','a_005300002'])
+chrome(['siny','MIRROR','LIGHTS','LOLO','vehiclelights__spec_RR_011'])
+light(['Light_reflect'],e=3)
+glass(['Glass']); glass(['lightglass'],clear=.95)
+light(['BKLIGHTS','vehiclelights__spec_RR_010','a_0013a790__spec_010'],(.9,.015,.005),1.5)
+paint(['material'],(.45,.01,.008),flake=0,metal=0)
+finish('p1')
