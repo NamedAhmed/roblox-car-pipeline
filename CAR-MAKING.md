@@ -88,8 +88,8 @@ Long vehicles come out small in the picture. Pass your own `shots` with a longer
 ## Step 8. Hand over
 Write `art/<name>/notes.md` in under 120 words: brief, triangles, materials, memorable feature, weakest part, and any step in this guide that was unclear.
 
-## Step 9. the owner's review
-All cars go on one review page with pictures. For each car he gives a score out of 10, picks what he likes and dislikes, and says keep, fix or drop. Save his answers in `notes` under Car models, and turn each repeated complaint into a new row in the Step 7 table. No car goes to Roblox before its grey or painted shape is approved.
+## Step 9. Review
+Show the pictures to somebody before you spend time on import. Ask for a score out of 10, what they like, what they do not, and keep, fix or drop. Turn a repeated complaint into a new row in the Step 7 table.
 
 ## Step 10. Making it light
 `tools/kit_out.py` does all of this by itself for every car. It prints one `LIGHT` line with the triangle count after each step and how much the pictures changed. Before and after pictures land in `art/_cmp/`.
@@ -112,14 +112,15 @@ Traps already found:
 - **Baking speed.** Join by panel before baking. 150 small objects took over four minutes for one sheet, 26 joined ones take about two to three minutes for the whole car.
 - **Smooth cars save little.** Glasswing only went from 30,466 to 28,532. Its triangles are in curves you can see, so leave them alone.
 
-## Step 11. Into Roblox (after approval)
+## Step 11. Into Roblox
 1. Add one line for the car in `N` in `tools/kit_in.py`: weight, height of the centre of mass, power, starting style. Add its name to `ORDER`, which also sets its number key.
 2. `sh tools/kit_all.sh <car>` lightens, bakes and exports. Watch `art/_out.log`.
-3. `python tools/kit_in.py facts` writes its driving facts, hinges and row. Axles and wheels are measured from the model.
+3. `python tools/kit_in.py facts` writes its driving facts, hinges and a first car file. Axles and wheels are measured from the model. An existing car file is left alone.
 4. `tools/bin/lune.exe run tools/matrix.luau <Id> all` drives it in every style without Studio. Every line must end in `ok`.
 5. In Studio, Edit mode: start `python -m http.server 8792` in `art/skyline/up`, then `sh tools/kit_ship.sh <car>`. The log must say nothing is missing, unexpected or off.
-6. `python tools/push.py` sends the code, `python tools/kit_in.py ground` lays out one parking bay per car.
-7. Press Play, drive it, crash it, read the console.
+6. Open `src/kit/cars/<Id>.luau` and set seats, `trunk`, `cabin` and `sound`. Every field is in [docs/USAGE.md](docs/USAGE.md). Run `python tools/skins.py <car>` for its mud, snow and stripes.
+7. `python tools/push.py` sends the code, `python tools/kit_in.py ground` lays out one parking bay per car.
+8. Press Play, drive it, crash it, read the console.
 
 - Part names decide what breaks. `RULES` in `tools/kit_out.py` turns names from Step 4 into game parts. Wings, sills, splitters and roofs become `Plate...`: they bend, hang and fall off.
 - Dark metal looks darker in Roblox than in Blender. If the wear disappears in daylight, add the car to `LIFT` in `tools/kit_in.py`.
