@@ -69,14 +69,14 @@ function Gauges.update(dt, v, out)
 	gas += ((s.gas or 0) - gas) * (1 - math.exp(-14 * dt))
 	stop += ((out.brake or 0) - stop) * (1 - math.exp(-16 * dt))
 	press += (gas * clamp(rev * 1.3, 0, 1) - press) * (1 - math.exp(-(gas > press and 3 or 9) * dt))
-	tach(-120 + rev * 216) -- the red starts at 0.9 of the dial
+	tach(-120 + rev * 216) -- the red starts at 0.9 of the dial. The speed below is in mph, as the art says
 	boost(-120 + press * 200)
 	local tank = v.spec.boost and clamp(s.boost or 0, 0, 1) or 0
 	nos(-120 + tank * 240)
 	n2o(tank) n2oRed.Visible = tank > .02
 	thr(gas) brk(stop)
 	gear.ImageRectOffset = V2((s.gear >= 1 and math.min(math.floor(s.gear), 9) or 10) * 64, 96)
-	local text = tostring(math.min(999, math.floor(math.abs(out.vf) * 3.6 + .5)))
+	local text = tostring(math.min(999, math.floor(math.abs(out.vf) * 2.237 + .5)))
 	for i, l in speed do
 		local at = #text - 3 + i
 		l.Visible = at >= 1

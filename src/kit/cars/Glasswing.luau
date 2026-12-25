@@ -6,4 +6,5 @@ return {
 	trunk = { lid = "Bonnet", slots = 3 },
 	cabin = "race",
 	sound = { cylinders = 12, exhaust = .8 },
+	steer = { Vector3.new(-.96, 2.3, -1.72), Vector3.new(0, .34, .94) },
 }

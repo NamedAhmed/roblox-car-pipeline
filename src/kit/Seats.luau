@@ -94,7 +94,7 @@ function Seats.list(look, spec)
 			s.floor = at.Y + shift.Y
 		else
 			local z = at.Z - .3
-			local y = near(m.down(at.X, z - .3, math.max(eye.Y * k - .5, 1)), at.Y + .3, at.Y + 2, at.Y + 1)
+			local y = look.closed and at.Y + .85 or near(m.down(at.X, z - .3, math.max(eye.Y * k - .5, 1)), at.Y + .3, at.Y + 2, at.Y + 1) -- a sealed body: the cushion of the kit cabin
 			hip = V(at.X, y, z)
 			tall = tall or eye.Y * k - y -- eye above the cushion, the same for every seat
 			look2 = t.eye and t.eye * k or t.kind == "drive" and eye * k or V(at.X, y + tall, z + math.min((eye.Z - seat.Z) * k + .3, .1))
@@ -103,7 +103,7 @@ function Seats.list(look, spec)
 			local legs = t.legs or 2.3
 			for _, o in spots do local gap = at.Z - o.at.Z * k if o ~= t and gap > .5 and gap < 3.5 and math.abs(o.at.X * k - at.X) < 1 and o.kind ~= "ride" then legs = math.min(legs, math.max(gap - .7, .9)) end end
 			s.legs = legs
-			s.floor = near(m.down(at.X, z - legs, y), 0, y - .3, math.max(at.Y + .1, .3)) + shift.Y
+			s.floor = (look.closed and at.Y or near(m.down(at.X, z - legs, y), 0, y - .3, math.max(at.Y + .1, .3))) + shift.Y
 			local row = z > seat.Z * k + 1.2 and "R" or "F"
 			local lr = s.side < 0 and "L" or "R"
 			s.door = t.door or (row == "R" and not names["DoorR" .. lr] and names["DoorF" .. lr] and "DoorF" or "Door" .. row) .. (t.door and "" or lr)

@@ -148,7 +148,7 @@ local function begin(p, char, v, seat)
 			elseif handle and s.door and handle.Size.Magnitude > 2.6 then handle.Transparency = 1 end -- wings and capes neither
 		end
 	end
-	table.insert(R.head, c.limbs.Head)
+	for _, name in { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm" } do table.insert(R.head, c.limbs[name]) end -- what would be in front of your own eyes
 	People.riders[p] = R
 	return R
 end
@@ -245,7 +245,14 @@ local function draw(R, dt)
 	end
 	for _, q in R.real do q.LocalTransparencyModifier = 1 end
 	local hide = mine and api.Chase.inside()
-	if R.hide ~= hide then R.hide = hide for _, q in R.head do q.LocalTransparencyModifier = hide and 1 or 0 end end
+	if R.hide ~= hide then R.hide = hide for _, q in R.head do q.LocalTransparencyModifier = hide and 1 or 0 end
+		R.thick = R.thick or {}
+		for _, name in { "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand" } do -- blocky arms would hide the wheel from your own eyes
+			local q = R.limbs[name]
+			R.thick[name] = R.thick[name] or q.Size
+			q.Size = hide and R.thick[name] * V(.5, 1, .5) or R.thick[name]
+		end
+	end
 	if mine then
 		local e
 		if R.t < 1 or R.lean > 0 or not s.door then

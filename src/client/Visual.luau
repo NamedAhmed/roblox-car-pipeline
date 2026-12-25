@@ -158,8 +158,9 @@ function Visual.sit(player, v, scale)
 	h.DisplayDistanceType, h.EvaluateStateMachine, h.RequiresNeck, h.BreakJointsOnDeath = Enum.HumanoidDisplayDistanceType.None, false, false, false
 	d.Name = "Rider"
 	d.Parent = store
-	if v.look.closed then for _, q in d:GetDescendants() do if q:IsA("BasePart") or q:IsA("Decal") then q.Transparency = 1 end end end -- a body with no cabin: nobody to draw
-	local rider = { model = d, v = v, rig = rig, limbs = limbs }
+	local ghost = {} -- a sealed body: nobody to draw, until systems/Cockpit builds a cabin round them
+	if v.look.closed then for _, q in d:GetDescendants() do if q:IsA("BasePart") or q:IsA("Decal") then ghost[q] = q.Transparency q.Transparency = 1 end end end
+	local rider = { model = d, v = v, rig = rig, limbs = limbs, ghost = ghost }
 	v.riders[player] = rider
 	return rider
 end

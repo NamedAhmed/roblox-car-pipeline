@@ -13,6 +13,7 @@ local DOORS = { DoorFL = -1, DoorFR = 1, DoorRL = -1, DoorRR = 1 }
 
 -- seats = 1 (driver only), 2, 4 or more. A list of spots works too: seats = { drive, passenger, ... } in model studs.
 local function seats(c)
+	if c.closed then c.eye = nil end -- the Blender tools put it over the bonnet; systems/Cockpit gives sealed bodies a real cabin
 	local n = c.seats
 	if type(n) == "table" then
 		c.seat, c.mate, c.more = n[1], n[2] or false, { table.unpack(n, 3) }
