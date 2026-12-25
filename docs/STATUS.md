@@ -8,8 +8,8 @@ Measured on a desktop with 15 cars on the test ground, at the highest graphics l
 
 | | Now | Target |
 |---|---|---|
-| Parked cars all in view | 154 fps | 144 fps |
-| 20 seconds of hard driving | 147 fps, slowest frame 17 ms | 144 fps, no frame over 20 ms |
+| Parked cars all in view | 135 to 154 fps between runs | 144 fps |
+| 20 seconds of hard driving | 143 fps, slowest frame 16 ms | 144 fps, no frame over 20 ms |
 | 100 cars, 24 moving, one crash | not measured | 120 fps |
 | Mid-range phone | not measured | 60 fps, never under 45 |
 
