@@ -86,7 +86,7 @@ function Visual.add(car)
 			if p.Name == "Glass" then table.insert(v.glass, p) end
 			local small = math.max(p.Size.X, p.Size.Y, p.Size.Z) < 1.6 * k
 			if small or p.Name == "Inside" or p.Name == "Steer" or p.Name == "Glass" then p.CastShadow = false end -- nobody misses the shadow of a mirror, and each one is drawn again for every shadow map
-			if math.max(p.Size.X, p.Size.Y, p.Size.Z) < .7 * k then table.insert(v.bits, p) end
+			if math.max(p.Size.X, p.Size.Y, p.Size.Z) < 1.1 * k then table.insert(v.bits, p) end
 			if p.Name == "Tail" then table.insert(v.brake, p) end
 			if p.Name == "Inside" or p.Name == "Steer" then table.insert(v.inside, p) end
 			weld(p.Name == "Steer" and v.wheel or v.moving[on] and v.moving[on].hub or body, p)
@@ -242,7 +242,7 @@ function Visual.update(dt, mine)
 		local spec = v.spec
 		local still = root.Anchored and not busy -- a parked car is not redrawn, unless a door or lid is moving
 		local st = v.stance -- { ride, camber, lift }, set by systems/Mods
-		local seen = far < 160 -- cabins are half the triangles and nobody can see in from further away
+		local seen = far < 110 -- cabins are half the triangles and nobody can see in from further away
 		if v.seen ~= seen then v.seen = seen for _, p in v.inside do p.Transparency = seen and 0 or 1 end for _, p in v.bits do p.LocalTransparencyModifier = seen and 0 or 1 end end
 		if v.wheel then
 			local want = s and -s.delta * 9 or 0 -- road wheels to steering wheel, about 1.5 turns lock to lock

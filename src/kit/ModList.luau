@@ -10,19 +10,19 @@ List.colours = {
 }
 -- Paint finishes. The first one is how the body came.
 List.finishes = {
-	Metallic = {}, Gloss = { material = M.SmoothPlastic, shine = .13 }, Matte = { material = M.SmoothPlastic, shine = 0 },
+	Metallic = {}, Gloss = { surface = "paint", shine = .2 }, Matte = { surface = "plastic", shine = 0 },
 }
--- What each mesh of a part is made of. Meshes are named after these. `from` = the row whose colour it takes. far = still drawn far away
+-- What each mesh of a part is made of: surface = one of tools/surfaces.py, material = what is used when that is missing. Meshes are named after these. `from` = the row whose colour it takes. far = still drawn far away
 List.materials = {
 	Paint = { paint = true, far = true },
-	Rim = { material = M.Metal, shine = .12, colour = C(150, 152, 155), far = true, from = "RimColour" },
-	Rubber = { material = M.Rubber, colour = C(24, 24, 25), far = true },
+	Rim = { surface = "satin", material = M.Metal, shine = .12, colour = C(150, 152, 155), far = true, from = "RimColour" },
+	Rubber = { surface = "rubber", material = M.Rubber, colour = C(24, 24, 25), far = true },
 	Polish = { material = M.Metal, shine = .45, colour = C(200, 202, 206) },
-	Steel = { material = M.Metal, shine = .1, colour = C(118, 120, 124) },
-	Dark = { material = M.SmoothPlastic, colour = C(19, 19, 20) },
-	Carbon = { material = M.SmoothPlastic, shine = .08, colour = C(26, 27, 29), far = true },
-	Caliper = { material = M.SmoothPlastic, shine = .06, colour = C(70, 71, 74), from = "CaliperColour" },
-	Hook = { material = M.Metal, shine = .1, colour = C(168, 22, 18) },
+	Steel = { surface = "steel", material = M.Metal, shine = .1, colour = C(118, 120, 124) },
+	Dark = { surface = "plastic", material = M.SmoothPlastic, colour = C(19, 19, 20) },
+	Carbon = { surface = "carbon", material = M.SmoothPlastic, shine = .08, colour = C(26, 27, 29), far = true },
+	Caliper = { surface = "satin", material = M.SmoothPlastic, shine = .06, colour = C(70, 71, 74), from = "CaliperColour" },
+	Hook = { surface = "satin", material = M.Metal, shine = .1, colour = C(168, 22, 18) },
 	Plate = { material = M.SmoothPlastic, colour = C(232, 232, 226) },
 	Lamp = { material = M.Glass, shine = .2, colour = C(255, 244, 214) },
 }

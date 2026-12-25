@@ -15,18 +15,18 @@ local Harm = {}
 -- pop: degrees it stands open once it is bent. heavy: kg when it lies in the road. wind: how much the air grabs it. shock: also feels a very hard crash from anywhere.
 -- glass: bent = cracked, off = in bits. lamp: off = smashed. bullet: how much one bullet counts. at / size: where to look for it on a car that has no such mesh.
 Harm.kinds = {
-	Door = { scuff = .6, bent = 5, hang = 13, off = 24, hinge = V(0, 0, -1), axis = V(0, 1, 0), by = "part", swing = { 0, 68 }, heavy = 24, wind = 1 },
-	Bonnet = { scuff = .6, bent = 5, hang = 11, off = 23, hinge = V(0, -1, 1), axis = V(1, 0, 0), swing = { 0, 74 }, pop = 5, heavy = 16, wind = 1 },
-	Boot = { scuff = .6, bent = 5, hang = 11, off = 24, hinge = V(0, 1, -1), axis = V(-1, 0, 0), swing = { 0, 66 }, pop = 5, heavy = 14, wind = .6 },
-	Bumper = { scuff = .5, bent = 3, hang = 8, off = 17, hinge = V(-1, 0, 0), axis = V(0, 0, -1), by = "hit", swing = { 0, 22 }, ground = true, heavy = 7, wind = .3 },
+	Door = { scuff = .4, bent = 3.5, hang = 9.5, off = 18, hinge = V(0, 0, -1), axis = V(0, 1, 0), by = "part", swing = { 0, 68 }, heavy = 24, wind = 1 },
+	Bonnet = { scuff = .4, bent = 3.5, hang = 8, off = 17, hinge = V(0, -1, 1), axis = V(1, 0, 0), swing = { 0, 74 }, pop = 5, heavy = 16, wind = 1 },
+	Boot = { scuff = .4, bent = 3.5, hang = 8, off = 18, hinge = V(0, 1, -1), axis = V(-1, 0, 0), swing = { 0, 66 }, pop = 5, heavy = 14, wind = .6 },
+	Bumper = { scuff = .4, bent = 2, hang = 5.5, off = 12, hinge = V(-1, 0, 0), axis = V(0, 0, -1), by = "hit", swing = { 0, 22 }, ground = true, heavy = 7, wind = .3 },
 	-- armour, wings, sills, splitters: bolted on, so they hang from one corner and then go
-	Plate = { scuff = .6, bent = 4, hang = 10, off = 18, hinge = V(0, 1, 0), axis = V(0, 0, 1), by = "part", swing = { 0, 34 }, heavy = 9, wind = .5 },
+	Plate = { scuff = .4, bent = 3, hang = 7, off = 13, hinge = V(0, 1, 0), axis = V(0, 0, 1), by = "part", swing = { 0, 34 }, heavy = 9, wind = .5 },
 	Mirror = { scuff = .5, off = 3, heavy = 1.5, bullet = 1.6 },
 	Wiper = { off = 9, heavy = .4 },
-	Window = { glass = true, bent = 4, off = 7.5, shock = 1, bullet = 4 },
-	Windscreen = { glass = true, bent = 4, off = 19, shock = 1, bullet = 2.2, at = V(0, .62, -.28), size = V(.7, .2, .1) },
-	Head = { lamp = true, bent = 2.5, off = 4.5, bullet = 5, at = V(.68, 0, -.95), size = V(.2, .08, .04) },
-	Tail = { lamp = true, bent = 2.5, off = 4.5, bullet = 5, at = V(.68, .1, .95), size = V(.2, .08, .04) },
+	Window = { glass = true, bent = 3, off = 6, shock = 1, bullet = 4 },
+	Windscreen = { glass = true, bent = 2.5, off = 14, shock = 1, bullet = 2.2, at = V(0, .62, -.28), size = V(.7, .2, .1) },
+	Head = { lamp = true, bent = 1.5, off = 3, bullet = 5, at = V(.68, 0, -.95), size = V(.2, .08, .04) },
+	Tail = { lamp = true, bent = 1.5, off = 3, bullet = 5, at = V(.68, .1, .95), size = V(.2, .08, .04) },
 	Wheel = { bent = 5, off = 13, bullet = 13 }, -- off = the tyre goes flat
 	Engine = { bent = 6, off = 34, bullet = 1, inner = true, at = V(0, -.1, -.66), size = V(.5, .3, .18) }, -- bent = it starts to smoke. off = dead, only a huge crash does that
 }

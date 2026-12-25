@@ -12,11 +12,12 @@ local V, clamp = Vector3.new, math.clamp
 local phone = Input.TouchEnabled and not Input.MouseEnabled
 local NEAR = phone and 45 or 90 -- studs from the camera where metal is really bent
 local MESHES = phone and 12 or 70 -- how many panels may be bendable at once
-local AHEAD = phone and 6 or 24 -- how many of them may be loaded before anything is hit
+local AHEAD = phone and 6 or 40 -- how many of them may be loaded before anything is hit
 local SLICE = phone and .001 or .0015 -- seconds of bending work a frame
 local SKIP = { Steer = true, Glass = true } -- mesh names that never dent
 local RANK = { Paint = 1, Chrome = 2, Trim = 3, Head = 4, Tail = 4, Under = 6, Inside = 7 } -- memory for bendable metal is short: what you see most comes first
 local LAMPS = { Head = { "HeadL", "HeadR" }, Tail = { "TailL", "TailR" } } -- a lamp mesh without a part name stands for both sides
+local WHITE = Color3.new(1, 1, 1)
 local GRIME = Color3.new(.38, .35, .32) -- what scraped paint fades to
 local cars, base, used, plain = {}, {}, 0, false
 local worker, job
@@ -60,6 +61,7 @@ local function load(c, q, hit)
 		task.wait()
 		for i, list in e:BatchGetVertexAttributes(Enum.MeshAttribute.Color, b.v) do for _, id in list do table.insert(b.c, id) table.insert(b.cv, i) end end
 		b.nor = e:BatchGetValues(b.n)
+		b.col = #b.c > 0 and e:BatchGetValues(b.c) or {} -- shade and dirt painted on the mesh
 		task.wait()
 		base[q.id] = b
 	end
@@ -122,7 +124,7 @@ local function bend(c, q)
 		local nids, nout, cids, cout = {}, {}, {}, {}
 		for j, i in b.nv do if moved[i] then table.insert(nids, b.n[j]) table.insert(nout, nor[j]) end end
 		rest()
-		for j, i in b.cv do if moved[i] then table.insert(cids, b.c[j]) table.insert(cout, Color3.new(1, 1, 1):Lerp(GRIME, grime[i] * .8)) end end
+		for j, i in b.cv do if moved[i] then table.insert(cids, b.c[j]) local was, bare = b.col[j] or WHITE, WHITE:Lerp(GRIME, grime[i] * .8) table.insert(cout, Color3.new(was.R * bare.R, was.G * bare.G, was.B * bare.B)) end end
 		rest()
 		q.em:BatchSetValues(ids, out)
 		q.em:BatchSetValues(nids, nout)
@@ -178,13 +180,14 @@ local ground = RaycastParams.new()
 ground.CollisionGroup = "WheelRay"
 local bitFolder
 local function shatter(at, speed, count, color, size, see)
+	local stuff = see > 0 and Enum.Material.Glass or Enum.Material.Metal
 	for _ = 1, count do
 		local b = bits[nextBit]
 		if not b then b = { p = make("WedgePart", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Glass }, bitFolder) } bits[nextBit] = b end
-		nextBit = nextBit % (phone and 40 or 120) + 1
+		nextBit = nextBit % (phone and 40 or 160) + 1
 		local r = math.random
 		b.p.Size = V(.03, r() * size + .05, r() * size + .05)
-		b.p.Color, b.p.Transparency = color, see
+		b.p.Color, b.p.Transparency, b.p.Material = color, see, stuff
 		b.at = at + V(r() - .5, r() - .5, r() - .5) * 1.4
 		b.v = speed * (.5 + r() * .5) + V(r() - .5, r() * .8, r() - .5) * 16
 		b.spin, b.t, b.turn = V(r(), r(), r()) * 14, 0, CFrame.Angles(r() * 6, r() * 6, 0)
@@ -212,7 +215,7 @@ local function fall(dt)
 	end
 end
 local function sound(name, at, s) local m = api.systems.Sound if m and m.play then m.play(name, at, s) end end
-local spark, sparkAt
+local spark, sparkAt, hot
 local function burst(c, h)
 	local at = c.v.shown and c.v.shown * (h.p * S) or c.v.root.CFrame * (h.p * S)
 	if (at - workspace.CurrentCamera.CFrame.Position).Magnitude > 300 then return end
@@ -222,9 +225,18 @@ local function burst(c, h)
 		spark = make("ParticleEmitter", { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 0, Lifetime = NumberRange.new(.4, 1.3), Speed = NumberRange.new(2, 9), SpreadAngle = Vector2.new(180, 180), Drag = 3, Acceleration = V(0, -2, 0),
 			Color = ColorSequence.new(Color3.fromRGB(120, 112, 100)), Size = NumberSequence.new(.6, 3), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, .7), NumberSequenceKeypoint.new(1, 1) }), LightInfluence = 1 }, sparkAt)
 	end
+	if not hot then -- burning flecks of metal: thin streaks that fall and skip
+		hot = make("ParticleEmitter", { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 0, Lifetime = NumberRange.new(.15, .55), Speed = NumberRange.new(14, 46), SpreadAngle = Vector2.new(70, 70), Drag = 1.5, Acceleration = V(0, -70, 0), LightEmission = 1, LightInfluence = 0, Brightness = 4,
+			Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = NumberSequence.new(1.6), Color = ColorSequence.new(Color3.fromRGB(255, 226, 170), Color3.fromRGB(255, 120, 30)), Size = NumberSequence.new(.16, .03), Transparency = NumberSequence.new(0, .3) }, sparkAt)
+	end
+	if h.s > 2 then hot:Emit(math.floor(clamp(h.s * 2.2, 5, phone and 14 or 36))) end
 	sparkAt.WorldPosition = at
 	spark:Emit(math.floor(clamp(h.s * .8, 1, 14)))
-	if h.s > 3 then shatter(at, c.v.root.AssemblyLinearVelocity * .4, math.floor(clamp(h.s, 3, 20)), c.v.look.paint or GRIME, .12, 0) end
+	if h.s > 2 then -- flakes of paint, and on a hard hit torn bits of trim with them
+		local go = c.v.root.AssemblyLinearVelocity * .4
+		shatter(at, go, math.floor(clamp(h.s * 1.3, 4, phone and 10 or 26)), c.v.car:GetAttribute("Paint") or c.v.look.paint or GRIME, .13, 0)
+		if h.s > 6 then shatter(at, go, math.floor(clamp(h.s * .5, 3, 9)), Color3.fromRGB(28, 28, 30), .42, 0) end
+	end
 end
 
 -- a stage changed: loose, off, cracked, dark
@@ -267,6 +279,14 @@ local function stage(c, name, old, now, loud)
 			shatter(at, v.root.AssemblyLinearVelocity * .6, rule.lamp and 8 or 26, Color3.fromRGB(190, 205, 205), .16, .45)
 		end
 		return
+	end
+	if now >= 2 or old and old >= 2 then -- a pane set in a bonnet or roof breaks as soon as the panel folds
+		for _, p in v.glass do
+			if p:GetAttribute("Part") ~= name then continue end
+			if p:GetAttribute("Was") == nil then p:SetAttribute("Was", p.Transparency) end
+			if loud and now >= 2 and p.Transparency < 1 then shatter(p.Position, v.root.AssemblyLinearVelocity * .6, 26, Color3.fromRGB(190, 205, 205), .2, .45) sound("glass", p.Position, 7) end
+			hide(p, now >= 2)
+		end
 	end
 	if now == 4 and rule.heavy then
 		c.hang[name] = nil

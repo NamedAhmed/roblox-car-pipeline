@@ -102,7 +102,9 @@ local function hang(m, mesh, hub, home, at, scale, small)
 	local mat = List.materials[mesh.Name] or List.materials.Paint
 	p.Size = mesh.Size * scale
 	p.Anchored, p.Massless, p.CanCollide, p.CanQuery, p.CanTouch = false, true, false, false, false
-	if mat.material then p.Material = mat.material end
+	local own = mat.surface and game:GetService("MaterialService"):FindFirstChild("CarSurfaces")
+	own = own and own:FindFirstChild("Car_" .. mat.surface)
+	if own then p.Material, p.MaterialVariant = own.BaseMaterial, own.Name elseif mat.material then p.Material = mat.material end
 	p.Reflectance = mat.shine or 0
 	p.CastShadow = mat.far == true
 	local w = Instance.new("Weld")
@@ -183,25 +185,29 @@ local function build(v, m, set) -- everything that is not just a colour
 	v.redo = true
 end
 
+local kit = game:GetService("MaterialService"):FindFirstChild("CarSurfaces")
+local function surface(name) return kit and kit:FindFirstChild("Car_" .. name) end
 local function colours(v, m, set)
 	local finish = List.finishes[set.Finish or "Metallic"]
 	local body = set.Paint or v.look.paint
 	local function coat(p, c, was)
 		local sa = p:FindFirstChildOfClass("SurfaceAppearance")
 		if sa then sa.Color = c return end -- its own maps decide the shine
-		p.Color, p.Material, p.Reflectance = c, finish.material or was.material, finish.shine or was.shine
+		local own = finish.surface and surface(finish.surface)
+		p.Color, p.Reflectance = c, finish.shine or was.shine
+		p.Material, p.MaterialVariant = own and own.BaseMaterial or was.material, own and own.Name or was.variant or ""
 	end
 	for part, list in v.parts do
 		for _, p in list do
 			if p.Name == "Paint" and not m.names[part] then
 				local was = m.paint[p]
-				if not was then was = { material = p.Material, shine = p.Reflectance } m.paint[p] = was m.coat = was end
+				if not was then was = { material = p.Material, variant = p.MaterialVariant, shine = p.Reflectance } m.paint[p] = was m.coat = was end
 				coat(p, body, was)
 			end
 		end
 	end
-	local plain = m.coat or { material = Enum.Material.Metal, shine = .16 }
-	if plain.material == Enum.Material.SmoothPlastic then plain = { material = Enum.Material.Metal, shine = .16 } end -- a body with painted maps: new parts wear normal car paint
+	local plain = m.coat
+	if not plain or (plain.variant or "") == "" then plain = { material = Enum.Material.Metal, shine = .16 } end -- a body with painted maps: new parts wear normal car paint
 	for _, p in m.made do
 		local mat = List.materials[p.Name]
 		if mat and mat.paint then coat(p, body, plain) elseif mat then p.Color = mat.from and set[mat.from] or mat.colour end
