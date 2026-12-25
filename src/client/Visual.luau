@@ -29,7 +29,7 @@ function Visual.add(car)
 	local k, shift = Config.fit(spec, look) -- stretch the whole body so its axles match the physics
 	m:ScaleTo(k)
 	m:PivotTo(CFrame.new())
-	local v = { root = root, car = car, spec = spec, look = look, model = m, hubs = {}, x = { 0, 0, 0, 0 }, turn = { 0, 0, 0, 0 }, brake = {}, inside = {}, glass = {}, riders = {}, k = k, offset = CFrame.new(shift) }
+	local v = { root = root, car = car, spec = spec, look = look, model = m, hubs = {}, x = { 0, 0, 0, 0 }, turn = { 0, 0, 0, 0 }, brake = {}, inside = {}, bits = {}, glass = {}, riders = {}, k = k, offset = CFrame.new(shift) }
 	local body = anchor("Body")
 	local mid = {}
 	v.wheels = { {}, {}, {}, {} } -- the car's own wheel meshes, per corner
@@ -84,6 +84,9 @@ function Visual.add(car)
 			table.insert(list, p)
 			if p.Name == "Paint" then local sa = p:FindFirstChildOfClass("SurfaceAppearance") if sa then sa.Color = look.paint else p.Color = look.paint end end
 			if p.Name == "Glass" then table.insert(v.glass, p) end
+			local small = math.max(p.Size.X, p.Size.Y, p.Size.Z) < 1.6 * k
+			if small or p.Name == "Inside" or p.Name == "Steer" or p.Name == "Glass" then p.CastShadow = false end -- nobody misses the shadow of a mirror, and each one is drawn again for every shadow map
+			if math.max(p.Size.X, p.Size.Y, p.Size.Z) < .7 * k then table.insert(v.bits, p) end
 			if p.Name == "Tail" then table.insert(v.brake, p) end
 			if p.Name == "Inside" or p.Name == "Steer" then table.insert(v.inside, p) end
 			weld(p.Name == "Steer" and v.wheel or v.moving[on] and v.moving[on].hub or body, p)
@@ -237,7 +240,7 @@ function Visual.update(dt, mine)
 		local still = root.Anchored
 		local st = v.stance -- { ride, camber, lift }, set by systems/Mods
 		local seen = far < 160 -- cabins are half the triangles and nobody can see in from further away
-		if v.seen ~= seen then v.seen = seen for _, p in v.inside do p.Transparency = seen and 0 or 1 end end
+		if v.seen ~= seen then v.seen = seen for _, p in v.inside do p.Transparency = seen and 0 or 1 end for _, p in v.bits do p.LocalTransparencyModifier = seen and 0 or 1 end end
 		if v.wheel then
 			local want = s and -s.delta * 9 or 0 -- road wheels to steering wheel, about 1.5 turns lock to lock
 			v.hand = (v.hand or 0) + (want - (v.hand or 0)) * (1 - math.exp(-18 * dt))
