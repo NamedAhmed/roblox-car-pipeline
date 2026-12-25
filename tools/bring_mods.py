@@ -2,7 +2,7 @@
 import json,os,shutil,sys,time
 from studio import Studio
 K=(sys.argv+['mods'])[1]; F={'mods':'CarMods','cabins':'CarCabins'}[K]
-A=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/art/'+K+'/'; E=os.path.expanduser('~/Downloads/RobloxExport/CarPipeline/').replace('\\','/'); shutil.copy(A+'parts.glb',E+K+'.glb'); J=json.load(open(A+'parts.json'))
+A=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/art/'+K+('2' if K=='cabins' else '')+'/'; E=os.path.expanduser('~/Downloads/RobloxExport/CarPipeline/').replace('\\','/'); shutil.copy(A+'parts.glb',E+K+'.glb'); J=json.load(open(A+'parts.json'))
 s=Studio(); i=s.upload(E+K+'.glb','Model','cp_'+K)
 for _ in range(8):
     if 'uccess' in s.call('insert_asset',assetId=i,assetType='Model',assetName='imp_'+K,datamodel_type='Edit'): break

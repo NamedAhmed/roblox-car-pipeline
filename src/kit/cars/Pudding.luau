@@ -1,7 +1,7 @@
 return {
 	order = 10,
 	style = "Arcade",
-	paint = Color3.fromRGB(236, 220, 188),
+	paint = Color3.fromRGB(255, 246, 211),
 	seats = 2,
 	trunk = { slots = 3 },
 	cabin = "classic",

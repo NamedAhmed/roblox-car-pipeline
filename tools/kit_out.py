@@ -4,7 +4,8 @@ import bpy,sys,os,re,json,math,bmesh,numpy as np
 from mathutils import Vector as V
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\\','/'); S=3.57; UP=R+'/art/skyline/up/'
 sys.path.insert(0,R+'/tools'); from kit_light import before,lighten,clay,same,tris
-PAINT=dict(mirage='paint',glasswing='paint',vigil='lacquer') # clean mirror paint, coloured in game. Everything else keeps its baked sheet
+FLAT=os.environ.get('FLAT') # the car gets its surfaces from kit_skin.py: only the lamps need a sheet, so bake small and once
+PAINT=dict(mirage='paint',glasswing='paint_body',vigil='lacquer') # clean mirror paint, coloured in game. Everything else keeps its baked sheet
 LAMP=re.compile('lamp|line|ember|tail|redline|red$|stained'); GLASS=re.compile('^(glass|canopy)')
 RULES=[(r'^Door(Low|Flash)?\d*([LR])$','DoorF%s'),(r'^DoorRear([LR])$','DoorR%s'),(r'^(SideBlade|SideGuard|DoorLowFrame)\d*([LR])$','DoorF%s'),(r'^HandleRear([LR])$','DoorR%s'),(r'^Handle([LR])$','DoorF%s'),(r'^Mirror(Arm|Glass)?([LR])$','Mirror%s'),
  (r'^Bonnet(Spine|Vent\d|F|B)?([LR])?$','Bonnet'),(r'^(Scoop|ScoopMouth|ScoopDark|ScoopLip)$','Bonnet'),(r'^Boot$','Boot'),(r'^(Nose|NosePlate|NoseLip|Cheek[LR]|Chin[LR]?|Grille\d|BumperF[LR]?|RamPlate\d[LR]|Flap\d|FlapPlate\d|ChinGuard)$','BumperF'),(r'^(BumperR|TailBlade|TailLip|TailLow)$','BumperR'),
@@ -14,9 +15,12 @@ def part(n,o,m,x):
     w=re.match(r'^Wheel_?([FMR]).*?([LR])$',o)
     if w: return ('Mid'+w[2] if w[1]=='M' else 'Wheel_'+w[1]+w[2]),''
     side='L' if x>0 else 'R'
+    if re.match(r'^(SteerWheel|Paddle)',o): return 'Steer','' # turns with the wheel
+    if n=='glasswing' and re.match(r'^(Column|Cowl|Dash|DashBlade|Dial|Drive|Fascia|Floor|Instruments|KneeRoll|Pedal|Seat[LR]|Selector|Shelf|Tunnel|Vents|Firewall|Parcel[LR])$',o): return 'Inside',''
     if GLASS.match(m) and not o.startswith(('Mirror','Bottles','Eye')):
         if o.startswith('Windscreen'): return 'Glass','Windscreen'
         if o.startswith('RearGlass'): return 'Glass','WindowBack'
+        if o in('Bonnet','Roof','Boot'): return 'Glass',dict(Roof='PlateRoof').get(o,o) # a pane set in a panel goes with it
         q=re.match(r'^SideGlass([FR])[LR]$',o); return 'Glass','' if n in('fathom','farside') else 'Window'+(q[1] if q else 'F')+side
     if LAMP.search(m) and not o.startswith(('Dial','SideDial','Fire')):
         if m=='stained' and 'Glass' in o: return 'Head',''
@@ -75,9 +79,9 @@ def run(n):
     for m in {m for o,*_ in out for m in o.data.materials if m}:
         N,L=m.node_tree.nodes,m.node_tree.links; plug[m]=(next(x for x in N if x.type=='BSDF_PRINCIPLED'),N.new('ShaderNodeEmission'),N.new('ShaderNodeTexImage'),next(x for x in N if x.type=='OUTPUT_MATERIAL'))
     os.makedirs(UP,exist_ok=True)
-    for at in('body','wheel'):
-        L=[o for o,_,_,a in out if a==at]; act(L); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.1,island_margin=.0012,scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); K={}; z=2048
-        for kind in('C','R','M','AO'):
+    for at in('body',) if FLAT else('body','wheel'):
+        L=[o for o,_,_,a in out if a==at]; act(L); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.1,island_margin=.0012,scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT'); K={}; z=1024 if FLAT else 2048
+        for kind in('C','R','M') if FLAT else('C','R','M','AO'):
             im=bpy.data.images.new(f'{at}_{kind}',z,z,float_buffer=False)
             if kind!='C': im.colorspace_settings.name='Non-Color'
             for m,(b,e,t,u) in plug.items():
@@ -88,7 +92,7 @@ def run(n):
                     else: v=i.default_value; e.inputs[0].default_value=tuple(v) if kind=='C' else (v,v,v,1)
                 T.new((b if kind in('AO','N') else e).outputs[0],u.inputs[0])
             s.cycles.samples=12 if kind=='AO' else 4; act(L); bpy.ops.object.bake(type=dict(AO='AO',N='NORMAL').get(kind,'EMIT'),margin=4,use_clear=True); print('>  ',at,kind,flush=True); a=np.empty(z*z*4,np.float32); im.pixels.foreach_get(a); K[kind]=a.reshape(z,z,4)[...,:3]
-        K['C']=K['C']*(.5+.5*K['AO'].mean(-1,keepdims=True))
+        if not FLAT: K['C']=K['C']*(.5+.5*K['AO'].mean(-1,keepdims=True))
         for kind in('C','R','M'):
             im=bpy.data.images.new('w',z,z); im.colorspace_settings.name='sRGB' if kind=='C' else 'Non-Color'; im.pixels.foreach_set(np.dstack([np.clip(K[kind],0,1),np.ones((z,z,1),np.float32)]).ravel().astype(np.float32)); im.filepath_raw=UP+f'{n}_{at}_{kind}.png'; im.file_format='PNG'; im.save()
     W={}

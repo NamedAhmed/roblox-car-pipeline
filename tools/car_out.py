@@ -61,7 +61,7 @@ def bring(n):
     rows=[]
     for k,v in J.items():
         t=','.join(f'{b}="{I[q]}"' for b,q in((b,f"{n}_{v['atlas']}_{a}") for a,b in(('C','ColorMap'),('N','NormalMap'),('R','RoughnessMap'),('M','MetalnessMap'))) if v['atlas'] and q in I); z=v['s']
-        rows.append(f'["{k}"]={{p=Vector3.new{R(v["c"])},s=Vector3.new({z[0]},{z[2]},{z[1]}),n="{v["role"]}",part="{v["part"]}",m="{v["atlas"]}",t={{{t}}}}}')
+        rows.append(f'["{k}"]={{p=Vector3.new{R(v["c"])},s=Vector3.new({z[0]},{z[2]},{z[1]}),n="{v["role"]}",part="{v["part"]}",m="{v["atlas"]}",t={{{t}}}'+(f',surf="{v["surf"]}",col=Color3.fromRGB({v["col"][0]},{v["col"][1]},{v["col"][2]})' if v.get("surf") else "")+"}")
     c=C['paint']
     print(s.lua('local M={'+',\n'.join(rows)+'} local name,paint="'+n+f'",Color3.fromRGB({c[0]},{c[1]},{c[2]}) '+'''
 local looks,kit,src={},game.ReplicatedStorage.CarBodies,workspace:FindFirstChild("imp_"..name) if not src then return "NOT INSERTED" end
@@ -70,8 +70,9 @@ for _,d in src:GetDescendants() do if d:IsA("MeshPart") then local q=M[d.Name] i
  for _,c in d:GetChildren() do c:Destroy() end local cf=at:ToObjectSpace(d.CFrame) if (d.Size-q.s).Magnitude>.2 or (cf.Position-q.p).Magnitude>.1 then table.insert(off,d.Name) end
  d.TextureID="" d.Anchored,d.CanCollide,d.CanTouch,d.CanQuery,d.Massless=true,false,false,false,true d.CFrame=cf d.Name=q.n if q.part~="" then d:SetAttribute("Part",q.part) end
  d.CastShadow=not(q.n=="Glass" or q.n=="Head" or q.n=="Tail" or q.n=="Steer") d.Reflectance=0 d.Material="SmoothPlastic"
- pcall(function() d.RenderFidelity=(q.n=="Paint" or q.n=="Chrome" or q.n:find("Wheel")) and "Precise" or "Automatic" end)
- if q.n=="Glass" then d.Color=Color3.fromRGB(12,18,18) d.Transparency=q.part=="Windscreen" and .88 or .7 d.Reflectance=.22 d.DoubleSided=true
+ pcall(function() d.RenderFidelity=q.n=="Chrome" and "Precise" or "Automatic" end)
+ if q.surf then local mv=game.MaterialService.CarSurfaces["Car_"..q.surf] d.Material=mv.BaseMaterial d.MaterialVariant=mv.Name d.Color=q.col d:SetAttribute("Surf",q.surf) d.Reflectance=(q.surf=="paint" and .14 or q.surf=="steel" and .06 or 0) d.DoubleSided=not q.n:find("Wheel")
+ elseif q.n=="Glass" then d.Color=Color3.fromRGB(12,18,18) d.Transparency=q.part=="Windscreen" and .88 or .7 d.Reflectance=.22 d.DoubleSided=true
  elseif q.n=="Paint" then d.Material="Metal" d.Color=paint d.Reflectance=.16 d.DoubleSided=true -- a crisp mirror of the sky, no maps: they hide it, and a texture would hide the colour too
  elseif q.n=="Chrome" then d.Color=Color3.fromRGB(150,152,156) d.Reflectance=.8 d.DoubleSided=true
  else d.Color=Color3.new(1,1,1) d.DoubleSided=not q.n:find("Wheel") local key=q.m..q.n:sub(1,4) local new=not looks[key] local a=new and Instance.new("SurfaceAppearance") or looks[key]:Clone()

@@ -12,7 +12,7 @@ N=dict(
  cinder=dict(kg=1720,cg=.50,front=.55,drive=0,nm=690,red=6000,final=3.2,grip=1.14,style='Arcade',paint=(96,34,26),closed=1,sim='\tstyles = { Sim = { tyres = { rear = 1.1 } } }, -- without help, this much power needs a stickier tail\n'),
  farside=dict(kg=3200,cg=.78,front=.46,drive=.5,nm=900,red=5200,final=4.6,grip=1.08,style='Cinematic',paint=(225,222,214),closed=1),
  fathom=dict(kg=2100,cg=.80,front=.50,drive=.5,nm=480,red=4800,final=4.4,grip=1.05,style='Cinematic',sound='classic',paint=(196,146,34)),
- glasswing=dict(kg=1380,cg=.40,front=.45,drive=.3,nm=620,red=8600,final=3.7,grip=1.42,style='Fury',sound='turboSix',paint=(8,58,48)),
+ glasswing=dict(eye=(.37,.322,1.018),kg=1380,cg=.40,front=.45,drive=.3,nm=620,red=8600,final=3.7,grip=1.42,style='Fury',sound='turboSix',paint=(33,147,118)),
  mirage=dict(kg=1320,cg=.43,front=.43,drive=0,nm=430,red=7600,final=3.6,grip=1.26,style='Simcade',paint=(176,74,16),closed=1),
  pudding=dict(kg=620,cg=.50,front=.50,drive=1,nm=95,red=6200,final=4.6,grip=1.12,style='Arcade',sound='classic',paint=(236,220,188),closed=1),
  sandskip=dict(kg=1950,cg=.74,front=.48,drive=.4,nm=720,red=6400,final=4.1,grip=1.10,style='Simcade',paint=(40,92,92)),
@@ -44,6 +44,7 @@ def facts(names):
         C=CARS[n]; m=lambda *p:tuple(q/S for q in p); half=.36*S*(1 if n not in('pudding','fathom','brasswick') else 0 if n=='brasswick' else .6)
         mid=(J['front']*-1+-J['rear'])/2; sy={'brasswick':1.9*S,'fathom':-.75*S,'pudding':.05*S,'farside':-J['front']-.9*S}.get(n,mid+.18*S); floor={'fathom':.55,'farside':.75,'sandskip':.55,'pudding':.28,'brasswick':.30}.get(n,.16)*S
         C['seat']=m(half,sy,floor); C['mate']=m(-half,sy,floor); C['hood']=m(0,y-.25*S,z+.12*S); C['eye']=C['hood'] if c.get('closed') else m(half,sy-.12*S,floor+.80*S)
+        if 'eye' in c: e=c['eye']; C['eye']=e; C['seat']=(e[0],e[1]+.056,e[2]-.855); C['mate']=(-e[0],*C['seat'][1:]) # a car with its own cabin says where the driver's eyes are
         car_out.data(n); f=f'src/kit/Parts{Id}.luau'; s=open(f).read()
         if c.get('closed'): s=s.replace('return {','return {\n\tclosed = true,',1) # nobody is drawn inside: this body has no cabin
         open(f,'w',newline='\n').write(s)

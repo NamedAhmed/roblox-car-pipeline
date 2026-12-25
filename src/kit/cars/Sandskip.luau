@@ -1,7 +1,7 @@
 return {
 	order = 6,
 	style = "Simcade",
-	paint = Color3.fromRGB(40, 92, 92),
+	paint = Color3.fromRGB(67, 140, 140),
 	seats = 2,
 	trunk = { slots = 6 },
 	cabin = "race",

@@ -24,7 +24,13 @@ class Studio:
         return '\n'.join(c.get('text','') for c in r['result'].get('content',[]))
     def lua(s,code,dm='Edit'): return s.call('execute_luau',code=code,datamodel_type=dm)
     def close(s): s.p.kill()
-    def upload(s,path,kind,name):
+    def upload(s,*a,**k): # Roblox answers "Unknown Error" now and then for a file that is fine
+        for n in range(4):
+            try: return s.upload1(*a,**k)
+            except RuntimeError as e:
+                if 'Unknown Error' not in str(e) or n==3: raise
+                time.sleep(3)
+    def upload1(s,path,kind,name):
         import hashlib
         db=HERE+'/models.json'; D=json.load(open(db)) if os.path.exists(db) else {}
         h=hashlib.md5(open(path,'rb').read()).hexdigest()

@@ -2,7 +2,7 @@ return {
 	scale = 0.88,
 	order = 8,
 	style = "Cinematic",
-	paint = Color3.fromRGB(110, 24, 20),
+	paint = Color3.fromRGB(149, 36, 40),
 	seats = 1,
 	trunk = false,
 	cabin = "classic",
