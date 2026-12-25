@@ -10,3 +10,5 @@ To get a car into Studio with its textures:
 2. Follow Step 11 in [CAR-MAKING.md](../CAR-MAKING.md) from point 5.
 
 The scripts that made them are in `tools/cars`. Change a number, run it again, and you have a different car.
+
+The files here also went through `tools/cars/refine.py`, which closes gaps and cuts some of the boots. A fresh `kit_all.sh` build comes without that pass.
