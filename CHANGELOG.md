@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0, 25 December 2026
+
+Added
+- 18 shared surfaces made from real scans: paint, peeling paint, bare steel, brass, leather, carpet and more. Every car and interior uses them
+- Whatever a press will act on lights up: the door or lid in reach, and every switch in the cockpit
+- New interiors: five styles with stitched seats, vents, switches, consoles and door cards
+- Glasswing remade from nothing, with a cabin and an engine you can see
+- Crashes throw sparks, paint flakes and torn trim. A glass bonnet shatters
+
+Changed
+- The ten cars no longer use baked pictures. They stay sharp from a hand away
+- Panels bend, hang and come off about a quarter sooner
+- Gloss and matte paint, rims and bolt-on parts use the same surfaces
+
+Fixed
+- Cockpit switches in the kit interiors sit on real controls
+
 ## 0.2.1, 25 December 2026
 
 Added

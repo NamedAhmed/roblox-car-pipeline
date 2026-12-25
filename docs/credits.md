@@ -22,3 +22,7 @@ All models were changed: cut into parts, thinned, retextured or repainted.
 | rx7 | Mazda RX-7 | wallon | CC BY 4.0 | https://sketchfab.com/3d-models/none-45cb02e634ed477a9a04bb19813443f2 |
 | defender | Land Rover Defender 110 | meeww | CC BY 4.0 | https://sketchfab.com/3d-models/none-5773ec04488b46148816b5f7a9f3f44f |
 | ducati | Motorcycle [Ducati Super Sports] | Noah | CC BY 4.0 | https://sketchfab.com/3d-models/none-ee644039cc634ae88be57e68a83c4aeb |
+
+## Surfaces
+
+All from [ambientCG](https://ambientcg.com), CC0: Carpet012, Fabric061, Leather037, Metal007, Metal009, Metal021, Metal025, Metal032, Metal038, PaintedMetal002, PaintedMetal006, Plastic010, Plastic013A, Rubber004, Rust004, SolarPanel003, Wood066.

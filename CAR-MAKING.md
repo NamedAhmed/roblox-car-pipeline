@@ -58,11 +58,14 @@ Round hulls and boilers: use `lathe` or rings of points, not `loft`. Open cockpi
 - Show some mechanics where the body is open: suspension arms, springs, exhaust, engine.
 
 ## Step 6. Materials
-1. Use six materials at most. Each costs drawing time in Roblox.
-2. Set colours with `M['paint']=mat('paint',(r,g,b),rough,metal)`.
-3. For used metal: `worn('paint', base, bare, rough, wear, grime)`. It finds the material by its Blender name, so give new materials a name the kit does not use (plate, dark, glass, metal, tyre, lamp are taken). Reusing one makes `tyre.001`, and the wrong material gets aged. It also makes everything metallic, so for plain paint copy the function and lower the Metallic value. Wear 0 to 1 bares the edges. Its grime is always brown. For grey dust, salt or snow, copy the function into your script and change the grime colour. Grime 0 to 1 fills the gaps and lower body.
-4. Coloured glass: use one glass material and put the pane colours in the baked texture. One material per colour is too many.
-5. Real wear is uneven. Edges, sills and wheel arches first, middle of the roof last.
+Nothing is baked into one big picture. A car stretched over one 2048 sheet gets about 3 pixels per centimetre and looks soft from close up. Every car shares the same tiled scans instead, at true size, and the colour comes from the part.
+
+1. Name every material `surface_anything`: `paint_body`, `steel_brushed`, `leather_tan`. The word before the `_` picks the scan. The colour of the Blender material picks the tint.
+2. `paint_body` is the paint a player can change. Only one material gets that name.
+3. Surfaces: `paint scuff peel plate satin steel iron rust brass cast rubber plastic leather fabric carpet wood solar carbon`. `scuff` is old paint with scratches, `peel` is flaking paint over rust, `plate` is raw armour. `rust` and `solar` keep their own colour.
+4. Glass is `glass_...` or `canopy_...`. Lamps have `lamp` in the name, tail lamps `tail`.
+5. Shade in the corners, dirt low down and bare metal on worn edges are added by `tools/kit_skin.py`. For more or less of them, add a row for the car to `CARS` there: `wear`, `bare`, `dirt`.
+6. A new surface is one row in `tools/surfaces.py`: a CC0 scan, its size in metres and how rough it is. Then `make`, `python tools/up_images.py "surf_*"` and `put`.
 
 ## Step 7. Look, then fix
 1. Quick pass from the CarPipeline folder: `FAST=1 sh tools/bl.sh tools/cars/<name>.py 2>&1 | grep -E '^>|Error|Traceback|File '`
@@ -101,32 +104,33 @@ Show the pictures to somebody before you spend time on import. Ask for a score o
 | Small round parts | Bolts, pipes and caps under 35 cm lose sides | Normals are copied from the original |
 | Dent points | Adds points inside big flat panels | This one costs triangles. Without it a flat door cannot dent |
 | Fewer meshes | Joins parts by panel and material | Basalt: about 150 pieces became 26 meshes |
-| Two texture sheets | Everything shares a body sheet and a wheel sheet, 2048 each | Colour, roughness and metal only |
+| Shared surfaces | `kit_skin.py` splits each panel by surface. 18 scans serve every car | One set of pictures in memory for the whole car park |
 
 **Pass mark:** under 2% of the car's pixels changed. Over that, open `art/_cmp/` and find the step that did it before going on.
 
 Traps already found:
 - **Twisted panels.** The middle of a four-sided face that is not flat sits inside the metal, so a hidden-face test deletes panels you can see. Test the drawn triangles, never the face centre. This changed 13% of Basalt's pixels before it was fixed, and 0.3% after.
 - **Normals after deleting.** Store them as plain directions on the mesh first (`pin()` in `tools/kit_light.py`).
-- **Normal map.** Basalt's came out blank, because its scratches are too shallow to show. It cost memory for nothing, so none is made. Try one again only for deep detail such as stitching or tread.
-- **Baking speed.** Join by panel before baking. 150 small objects took over four minutes for one sheet, 26 joined ones take about two to three minutes for the whole car.
+- **Vertex colour and SurfaceAppearance.** A `SurfaceAppearance` throws vertex colour away. A `MaterialVariant` keeps it and multiplies it with the part's colour. That is why the shade lives in the vertices.
+- **Tint masks.** `AlphaMode.TintMask` had no effect on a `MaterialVariant` (25 December 2026). Anything that must keep its own colour is its own mesh.
+- **Many small meshes.** Splitting by surface doubles the mesh count. Meshes under half a metre are hidden from 110 studs away.
 - **Smooth cars save little.** Glasswing only went from 30,466 to 28,532. Its triangles are in curves you can see, so leave them alone.
 
 ## Step 11. Into Roblox
 1. Add one line for the car in `N` in `tools/kit_in.py`: weight, height of the centre of mass, power, starting style. Add its name to `ORDER`, which also sets its number key.
-2. `sh tools/kit_all.sh <car>` lightens, bakes and exports. Watch `art/_out.log`.
+2. `sh tools/kit_all.sh <car>` lightens, gives the panels their surfaces and exports. Watch `art/_out.log`.
 3. `python tools/kit_in.py facts` writes its driving facts, hinges and a first car file. Axles and wheels are measured from the model. An existing car file is left alone.
 4. `tools/bin/lune.exe run tools/matrix.luau <Id> all` drives it in every style without Studio. Every line must end in `ok`.
 5. In Studio, Edit mode: start `python -m http.server 8792` in `art/skyline/up`, then `sh tools/kit_ship.sh <car>`. The log must say nothing is missing, unexpected or off.
 6. Open `src/kit/cars/<Id>.luau` and set seats, `trunk`, `cabin` and `sound`. Every field is in [docs/USAGE.md](docs/USAGE.md). Run `python tools/skins.py <car>` for its mud, snow and stripes.
 7. `python tools/push.py` sends the code, `python tools/kit_in.py ground` lays out one parking bay per car.
-8. Press Play, drive it, crash it, read the console.
+8. Press Play. Look at every side from five studs away, open every door and lid, sit inside, drive it, crash it, read the console. A car nobody looked at from close up is not done.
 
 - Part names decide what breaks. `RULES` in `tools/kit_out.py` turns names from Step 4 into game parts. Wings, sills, splitters and roofs become `Plate...`: they bend, hang and fall off.
-- Dark metal looks darker in Roblox than in Blender. If the wear disappears in daylight, add the car to `LIFT` in `tools/kit_in.py`.
+- Colours in `kit_skin.py` are the colours you see in daylight. Judge them in Play from five studs away, not in Blender.
 - A car with no cabin gets `closed=1`: dark windows, the driver is not drawn, and the inside camera sits over the bonnet.
 - Extra wheels are named `WheelM...`. They turn, but the physics only knows four wheels.
 - If Studio pictures come out blank, its window is minimised.
 
-After `kit_in.py bring`, in Edit mode, run `python tools/pack.py <car>` for each car. Until Roblox has packed the sheets, a car looks chrome or flat and the console fills with "No asset content representation". Then Play and look: `python tools/look.py shots/x.jpg "x,y,z>x,y,z"` (camera, then target).
+After `kit_in.py bring`, in Edit mode, run `python tools/pack.py <car>` for each car. Until Roblox has packed the lamp sheets, they look chrome or flat and the console fills with "No asset content representation". Then Play and look: `python tools/look.py shots/x.jpg "x,y,z>x,y,z"` (camera, then target).
 A `SurfaceGui` on the Top face of a part runs along the part's Z axis. For floor text, swap width and depth and turn the part a quarter.
