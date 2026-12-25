@@ -50,12 +50,12 @@ function Gauges.start(api)
 	gear = digit(502, 357, 10, 1)
 	for i = 1, 3 do digit(442 + (i - 1) * 60, 457, 0, 2) speed[i] = digit(442 + (i - 1) * 60, 457, 0, 0) end
 	gui.Parent = api.me:WaitForChild("PlayerGui")
-	Gauges.hud = api.Hud
+	Gauges.hud, Gauges.systems = api.Hud, api.systems
 end
 local rev, press, gas, stop = 0, 0, 0, 0
 function Gauges.update(dt, v, out)
 	local s = out and out.s
-	local on = v ~= nil and s ~= nil and not Gauges.hud.passenger and not Gauges.hud.quiet
+	local on = v ~= nil and s ~= nil and not Gauges.hud.passenger and not Gauges.hud.quiet and not (Gauges.systems.Cockpit and Gauges.systems.Cockpit.dials(v)) -- the dash has its own dials
 	if gui.Enabled ~= on then gui.Enabled = on end
 	if not on then return end
 	local touch = UIS.PreferredInput == Enum.PreferredInput.Touch

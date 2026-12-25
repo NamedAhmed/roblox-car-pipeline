@@ -2,7 +2,7 @@ return {
 	scale = 0.86,
 	order = 7,
 	style = "Cinematic",
-	paint = Color3.fromRGB(252, 251, 246),
+	paint = Color3.fromRGB(221, 220, 214),
 	seats = 2,
 	trunk = { slots = 12 },
 	cabin = "utility",

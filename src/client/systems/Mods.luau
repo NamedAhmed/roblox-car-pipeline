@@ -215,10 +215,12 @@ local function colours(v, m, set)
 	local glass = set.Tint and List.byKey.Tint.byId[set.Tint].glass
 	for _, p in v.glass do
 		local was = m.glass[p]
-		if not was then was = p.Transparency m.glass[p] = was end
+		if not was then was = p:GetAttribute("Gone") and p:GetAttribute("Was") or p.Transparency m.glass[p] = was end
 		if glass or m.tinted then
 			local front = p:GetAttribute("Part") == "Windscreen" or p.Size.X > p.Size.Z * 1.2 and v.body.CFrame:PointToObjectSpace(p.Position).Z < 0
-			p.Transparency = if not glass then was elseif front then math.min(was, .78) elseif #v.glass == 1 then math.max(glass, .4) else math.min(was, glass)
+			local want = if not glass then was elseif front then math.min(was, .78) elseif #v.glass == 1 then math.max(glass, .4) else math.min(was, glass)
+			p:SetAttribute("Was", want) -- what a repair brings back
+			if not p:GetAttribute("Gone") then p.Transparency = want end
 		end
 	end
 	m.tinted = glass ~= nil

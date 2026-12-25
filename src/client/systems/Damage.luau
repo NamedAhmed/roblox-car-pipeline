@@ -47,7 +47,7 @@ local function load(c, q, hit)
 	if not ok or not e then
 		used -= 1
 		q.failed, q.busy = hit, nil
-		if hit and q.p.Name == "Inside" and not q.p:GetAttribute("Part") then q.p.Transparency = 1 end -- better no engine bay than one sticking out of the crushed nose
+		if hit and q.p.Name == "Inside" and not q.p:GetAttribute("Part") then q.lost = q.lost or q.p.Transparency q.p.Transparency = 1 end -- better no engine bay than one sticking out of the crushed nose
 		if tostring(e):find("not accessible") then plain = true end
 		Damage.stats.error = tostring(e):sub(1, 120)
 		return
@@ -240,7 +240,7 @@ local function burst(c, h)
 end
 
 -- a stage changed: loose, off, cracked, dark
-local function hide(p, on) p.Transparency = on and 1 or p:GetAttribute("Was") or p.Transparency end
+local function hide(p, on) p:SetAttribute("Gone", on or nil) p.Transparency = on and 1 or p:GetAttribute("Was") or p.Transparency end
 local function stage(c, name, old, now, loud)
 	local v, b = c.v, c.parts[name]
 	local rule = b and b.rule or Harm.rule(v.look, name)
@@ -362,12 +362,12 @@ local function reread(c, loud)
 	c.text, c.hits = text, list
 	if not grown then -- repaired, or an old dent was dropped: start again from the smooth panel
 		for _, q in c.panels do
+			if q.lost then q.p.Transparency, q.lost, q.failed = q.lost, nil, nil end
 			if q.em and q.pos then
 				if worker and job[2] == q then worker = nil end
 				fresh(q)
 				q.em:BatchSetValues(q.b.v, q.pos) q.em:BatchSetValues(q.b.n, q.nor)
-				local w = {} for i in q.b.c do w[i] = Color3.new(1, 1, 1) end
-				if #w > 0 then q.em:BatchSetValues(q.b.c, w) end
+				if #q.b.c > 0 then q.em:BatchSetValues(q.b.c, q.b.col) end
 			end
 		end
 	elseif loud then for k = before + 1, #list do burst(c, list[k]) end end

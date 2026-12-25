@@ -10,15 +10,15 @@ SURF='paint scuff peel plate satin steel iron rust brass cast rubber plastic lea
 T=('rubber',(.020,.020,.021)); GREY=.8 # brightness of a scan once it is grey, see surfaces.py
 # material: (surface, colour, 'P' when it is the paint a player changes). wear: how much bare metal on the edges. dirt: how much and what colour
 CARS=dict(
- basalt=dict(plate=('plate',(.070,.072,.079),'P'),metal=('steel',(.20,.18,.155)),dark=('satin',(.035,.035,.038)),tyre=T,wear=.8,bare=(.36,.35,.33),dirt=.55),
- mirage=dict(paint=('paint',(.42,.075,.008),'P'),dark=('plastic',(.022,.022,.024)),metal=('steel',(.62,.60,.57)),tyre=T,wear=0,dirt=.15),
- cinder=dict(paint=('peel',(.115,.020,.015),'P'),door=('peel',(.24,.29,.23)),metal=('iron',(.135,.120,.105)),dark=('plastic',(.030,.027,.024)),tyre=T,wear=.8,bare=(.24,.12,.06),dirt=.9),
- vigil=dict(lacquer=('paint',(.022,.012,.045),'P'),violet=('paint',(.085,.018,.17)),iron=('cast',(.12,.11,.105)),steel=('steel',(.55,.53,.50)),tyre=T,wear=0,dirt=.3),
- sandskip=dict(teal=('scuff',(.045,.21,.21),'P'),cream=('scuff',(.52,.43,.28)),metal=('iron',(.22,.215,.21)),tyre=('rubber',(.040,.036,.032)),red=('scuff',(.6,.03,.02)),wear=.5,bare=(.40,.38,.35),dirt=.9,tan=(.80,.62,.42)),
- farside=dict(ceramic=('scuff',(.78,.77,.74),'P'),metal=('steel',(.50,.49,.47)),dark=('satin',(.030,.040,.075)),orange=('scuff',(.80,.17,.02)),solar=('solar',(1,1,1)),wear=.2,bare=(.45,.44,.42),dirt=.35),
- brasswick=dict(paint=('scuff',(.24,.014,.017),'P'),brass=('brass',(.70,.43,.14)),copper=('brass',(.66,.26,.12)),iron=('cast',(.11,.11,.118)),tyre=T,wear=.4,bare=(.62,.45,.22),dirt=.5),
- fathom=dict(paint=('peel',(.62,.34,.035),'P'),iron=('cast',(.085,.09,.095)),steel=('steel',(.42,.42,.41)),tyre=T,wear=.4,bare=(.20,.11,.06),dirt=.6),
- pudding=dict(cream=('paint',(.88,.74,.52),'P'),mint=('paint',(.17,.58,.44)),coral=('leather',(.66,.10,.055)),tyre=T,dark=('plastic',(.03,.03,.03)),metal=('steel',(.6,.6,.58)),wear=0,dirt=.12))
+ basalt=dict(plate=('plate',(.090,.094,.102),'P'),metal=('steel',(.20,.18,.155)),dark=('satin',(.035,.035,.038)),tyre=T,wear=.5,bare=(.36,.35,.33),dirt=.55),
+ mirage=dict(paint=('paint',(.42,.075,.008),'P'),dark=('plastic',(.022,.022,.024)),metal=('satin',(.27,.26,.25)),tyre=T,wear=0,dirt=.15),
+ cinder=dict(paint=('peel',(.115,.020,.015),'P'),door=('peel',(.24,.29,.23)),metal=('iron',(.135,.120,.105)),dark=('plastic',(.030,.027,.024)),tyre=T,wear=.55,bare=(.24,.12,.06),dirt=.5),
+ vigil=dict(lacquer=('paint',(.022,.012,.045),'P'),violet=('paint',(.055,.012,.105)),iron=('cast',(.12,.11,.105)),steel=('satin',(.29,.28,.27)),tyre=T,wear=0,dirt=.3),
+ sandskip=dict(teal=('scuff',(.045,.21,.21),'P'),cream=('scuff',(.38,.32,.22)),metal=('iron',(.22,.215,.21)),tyre=('rubber',(.040,.036,.032)),red=('scuff',(.6,.03,.02)),wear=.5,bare=(.40,.38,.35),dirt=.55,tan=(.80,.62,.42)),
+ farside=dict(ceramic=('paint',(.58,.57,.54),'P'),metal=('satin',(.13,.14,.16)),dark=('satin',(.030,.040,.075)),orange=('scuff',(.80,.17,.02)),solar=('solar',(1,1,1)),wear=.2,bare=(.45,.44,.42),dirt=.35),
+ brasswick=dict(paint=('scuff',(.24,.014,.017),'P'),brass=('brass',(.44,.26,.075)),copper=('brass',(.66,.26,.12)),iron=('cast',(.11,.11,.118)),tyre=T,wear=.4,bare=(.62,.45,.22),dirt=.5),
+ fathom=dict(paint=('scuff',(.62,.34,.035),'P'),iron=('cast',(.085,.09,.095)),steel=('steel',(.42,.42,.41)),tyre=T,wear=.4,bare=(.20,.11,.06),dirt=.3),
+ pudding=dict(cream=('paint',(.72,.60,.43),'P'),mint=('paint',(.12,.45,.34)),coral=('leather',(.66,.10,.055)),tyre=T,dark=('plastic',(.03,.03,.03)),metal=('steel',(.6,.6,.58)),wear=0,dirt=.12))
 srgb=lambda v:12.92*v if v<=.0031308 else 1.055*v**(1/2.4)-.055
 def recipe(P,m,obj):
     s,c,p=recipe_(P,m[4:] if m.startswith('kit_') else m,obj); return s,((GREY,)*3 if s in('rust','solar') else c),p

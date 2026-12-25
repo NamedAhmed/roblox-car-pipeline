@@ -27,12 +27,17 @@ local function press(t)
 	else Cabin.use(t.name) end
 end
 local function letGo() if holding then Cabin.use(holding[1], "hold", false) holding = nil end end
+function Cabin.seen(v, s) -- where a switch is on the screen, nil when it is behind you, too far or not for your seat
+	if Acts[s.name].driver and api.Hud.passenger then return nil end
+	local p, on = workspace.CurrentCamera:WorldToViewportPoint(v.shown * s.at)
+	return on and p.Z < 6 and p or nil
+end
 local function find(v, look, limit)
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local best, off = nil, limit
 	for _, s in spots do
 		local a = look:Angle(v.shown * s.at - eye)
-		if a < off then best, off = s, a end
+		if a < off and Cabin.seen(v, s) then best, off = s, a end
 	end
 	return best
 end

@@ -2,7 +2,7 @@
 -- What is in reach is decided in systems/People (People.spot) and systems/Cabin (Cabin.spots). This file only draws it.
 local Light = {}
 local api, shown, key, gui
-local pool, dots = {}, {}
+local pool, dots, last, again = {}, {}, {}, 0
 local DARK = Color3.fromRGB(20, 18, 16)
 local WARM = Color3.fromRGB(255, 214, 140)
 
@@ -19,12 +19,12 @@ local function pieces(v, what, from)
 		end
 	end
 	local out = {}
-	for _, p in on and v.parts[on] or {} do table.insert(out, p) end
+	for _, p in on and v.parts[on] or {} do if p.Parent then table.insert(out, p) end end
 	if on and what ~= "Boot" then for _, p in v.parts["Window" .. on:sub(5)] or {} do table.insert(out, p) end end
 	if #out == 0 then table.insert(out, v.model) end -- nothing to single out: the whole car
 	return out
 end
-local function clear() for _, h in pool do h.Enabled, h.Adornee = false, nil end shown, key = nil, nil end
+local function clear() for _, h in pool do h.Enabled, h.Adornee = false, nil end shown, key = nil, nil last = {} end
 local function show(list)
 	local big, size = 1, 0
 	for n, p in list do local s = p:IsA("BasePart") and p.Size.Magnitude or 1e9 if s > size then big, size = n, s end end
@@ -64,10 +64,14 @@ function Light.update(dt, v)
 	local spot = not v and api.systems.People and api.systems.People.spot
 	local mine = spot and api.Visual.cars[spot.car.PrimaryPart]
 	if mine then
-		local me = api.me.Character and api.me.Character:FindFirstChild("HumanoidRootPart")
-		local list = me and pieces(mine, spot.what, me.Position) or {}
-		local now = list[1]
-		if now ~= key then show(list) key = now end
+		if key ~= spot.car or os.clock() > again then -- looked up a few times a second: parts can be swapped or fall off
+			again = os.clock() + .15
+			local me = api.me.Character and api.me.Character:FindFirstChild("HumanoidRootPart")
+			local list = me and pieces(mine, spot.what, me.Position) or {}
+			local same = #list == #last
+			for n, p in list do if last[n] ~= p then same = false break end end
+			if not same or key ~= spot.car then show(list) last, key = list, spot.car end
+		end
 	elseif key then clear() end
 	if shown and shown < 1 then
 		shown = math.min(1, shown + dt / .14)
@@ -82,8 +86,8 @@ function Light.update(dt, v)
 	if v and v.shown and cabin and cabin.spots and api.Chase.inside() then
 		local cam = workspace.CurrentCamera
 		for _, s in cabin.spots do
-			local p, on = cam:WorldToViewportPoint(v.shown * s.at)
-			if on and p.Z < 6 then
+			local p = cabin.seen(v, s)
+			if p then
 				used += 1
 				local d, hot = dot(used), s == cabin.aimed
 				local size = math.max(8, cam.ViewportSize.Y * .0095) * (hot and 2.4 or 1)

@@ -153,6 +153,7 @@ local function hide(n) -- the sealed body goes, its bonnet and front wings stay
 		end
 	end
 end
+function Cockpit.dials(v) return now ~= nil and now.v == v and now.dials ~= nil end
 function Cockpit.on(v) return now ~= nil and now.v == v and now.sealed end
 local function clear()
 	if not now then return end
