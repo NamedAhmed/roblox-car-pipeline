@@ -1,4 +1,5 @@
 return {
+	scale = 0.88,
 	order = 8,
 	style = "Cinematic",
 	paint = Color3.fromRGB(110, 24, 20),

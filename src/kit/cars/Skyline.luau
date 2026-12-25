@@ -1,5 +1,6 @@
 local V = Vector3.new
 return {
+	scale = 1.03,
 	order = 11,
 	front = 5.121,
 	rear = -4.057,

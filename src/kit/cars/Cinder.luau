@@ -1,4 +1,5 @@
 return {
+	scale = 0.93,
 	order = 4,
 	style = "Arcade",
 	paint = Color3.fromRGB(96, 34, 26),

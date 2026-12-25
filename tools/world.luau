@@ -3,7 +3,11 @@ local Build = require("../src/kit/Build")
 return function(name, look, hz)
 local row = require("../src/kit/styles/" .. look)
 local facts = type(name) == "table" and name or require("../src/kit/vehicles/" .. name)
-local spec = Build.spec(Build.car(facts), row)
+local function scaleOf(id) -- the size a car file asks for
+	local ok, text = pcall(require("@lune/fs").readFile, "src/kit/cars/" .. id .. ".luau")
+	return ok and tonumber(text:match("\n\tscale = ([%d%.]+)")) or nil
+end
+local spec = Build.spec(Build.car(facts, type(name) == "string" and scaleOf(name) or nil), row)
 local Core = Build.models[row.model]
 local style = table.clone(row.behaviour and require("../src/kit/behaviours/" .. row.behaviour) or {})
 local V, dot, cross, mag = vector.create, vector.dot, vector.cross, vector.magnitude
