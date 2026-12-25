@@ -2,7 +2,7 @@
 -- The listener is set in world/build.luau. Never set SoundService.DefaultListenerLocation while the game runs: it freezes a Server Authority client.
 local RS, RunService = game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local Voice = require(RS:WaitForChild("CarKit"):WaitForChild("Voice")) -- what each car sounds like, from its own numbers
-local Sound = {}
+local Sound = { popped = {} } -- popped: functions called with each car whose exhaust bangs
 local S -- studs in one metre
 local api
 local NR, clamp, random = NumberRange.new, math.clamp, math.random
@@ -142,9 +142,20 @@ for _, n in PARTS do OPENKEY[n] = "Open_" .. n end
 local GLASS = { "WindowFL", "WindowFR", "WindowRL", "WindowRR", "Windscreen", "WindowBack", "HeadL", "HeadR", "TailL", "TailR", "MirrorL", "MirrorR" }
 for _, n in GLASS do BROKENKEY[n] = "Broken_" .. n end
 
+local List = require(RS.CarKit:WaitForChild("ModList"))
+local function fitted(v) -- what the car file says, plus what the driver bolted on
+	local own = type(v.look.sound) == "table" and table.clone(v.look.sound) or {}
+	local function on(key) local x = v.car:GetAttribute("Mod_" .. key) return x and List.byKey[key].byId[x] end
+	local e, b, h, t = on("Exhaust"), on("Backfire"), on("Horn"), on("Turbo")
+	if e and e.open then own.exhaust = clamp((own.exhaust or Voice.of(v.spec, own).open) + e.open, 0, 1.1) end
+	if b then own.pops = b.pops end
+	if h then own.horn = h.pitch end
+	if t then own.turbo = true end
+	return own
+end
 local function newVoice(v)
 	local part, emitter, filter = speaker("Car_" .. v.car.Name)
-	local c = Voice.of(v.spec, v.look.sound)
+	local c = Voice.of(v.spec, fitted(v))
 	local eq = make("AudioEqualizer", { LowGain = c.eq[1], MidGain = c.eq[2], HighGain = c.eq[3] }, part)
 	local dark = make("AudioEqualizer", { LowGain = c.eq[1] + 2, MidGain = c.eq[2] - 5, HighGain = c.eq[3] - 20 }, part)
 	wire(eq, filter) wire(dark, filter)
@@ -294,6 +305,7 @@ local function update(dt, voice, mine, out, dist)
 		voice.popT -= dt
 		if voice.popT <= 0 then
 			voice.pops -= 1 voice.popT = .05 + random() * .2
+			for _, fn in Sound.popped do fn(v) end
 			shot("pop", pos - cf.LookVector * (2 * S), (.4 + random() * .6) * far, .85 + random() * .35, mine)
 		end
 	end
@@ -404,6 +416,13 @@ local heard = {}
 local function near(v) return (v.root.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 250 end
 function Sound.add(v)
 	heard[v] = v.car.AttributeChanged:Connect(function(name)
+		if name == "Mod_Exhaust" or name == "Mod_Backfire" or name == "Mod_Horn" or name == "Mod_Turbo" then
+			local voice = voices[v]
+			if voice then
+				voice.c = Voice.of(v.spec, fitted(v))
+				voice.eq.LowGain, voice.eq.MidGain = voice.c.eq[1], voice.c.eq[2]
+			end
+		end
 		local value = v.car:GetAttribute(name)
 		if value == true and name:sub(1, 7) == "Broken_" then
 			local part = name:sub(8)

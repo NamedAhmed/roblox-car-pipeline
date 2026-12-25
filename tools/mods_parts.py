@@ -236,8 +236,15 @@ def rrect(w,h,r,y,k=5): return [V((x,y,z)) for cx,cz,a in((w-r,h-r,0),(-w+r,h-r,
 S=[rrect(.59,.295,.05,-.012),rrect(.59,.295,.05,.012),rrect(.582,.287,.045,.018),rrect(.572,.277,.038,.018),rrect(.566,.271,.034,.010)]
 G=grid('Plate__Plate',S,False,True); cap('Plate__Plate',G[-1]); cap('Plate__Plate',G[0],True)
 
-KEEP='Tyre Rim1 Rim2 Disc Caliper Spoiler2 Spoiler3 Lip Skirt'.split() # only these are in the catalogue
-P={k:v for k,v in P.items() if k.split('__')[0] in KEEP}
+# ---- bull bar: 3.6 wide. Origin: nose of the bumper, on the middle line, half way up. Front is -Y
+for s in(-1,1): path('Bull__Steel',[(s*.75,.10,-.55),(s*.75,-.34,-.45),(s*.75,-.38,.35),(s*.62,-.22,.72)],.062,10); path('Bull__Steel',[(s*.75,-.36,.05),(s*1.5,-.20,.05),(s*1.8,.15,.0)],.05,10)
+path('Bull__Steel',[(-.62,-.22,.72),(.62,-.22,.72)],.062,10); path('Bull__Steel',[(-.75,-.37,.30),(.75,-.37,.30)],.05,10); box('Bull__Dark',V((0,-.24,-.42)),(1.4,.05,.34),.02)
+# ---- roof lamps: 2.6 wide. Origin: roof surface near its front edge
+path('Lamps__Dark',[(-1.35,.1,.0),(-1.28,0,.16),(1.28,0,.16),(1.35,.1,.0)],.045,10)
+for x in(-.93,-.31,.31,.93):
+    loft('Lamps__Dark',[[V((x+r*cos(2*pi*i/20),y,.36+r*sin(2*pi*i/20))) for i in range(20)] for y,r in((.16,.10),(.05,.22),(-.12,.25))])
+    loft('Lamps__Lamp',[[V((x+r*cos(2*pi*i/20),y,.36+r*sin(2*pi*i/20))) for i in range(20)] for y,r in((-.115,.22),(-.15,.16))])
+KEEP=list({k.split('__')[0] for k in P})
 J={}
 def smooth(o,ang=35):
     o.data.shade_smooth(); bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(ang)); 

@@ -78,6 +78,7 @@ function Smoke.car(v, t, far, eye)
 			-- off the back of the contact patch, thrown the way the tread runs, dragged along by a sliding car
 			local tread = fwd * (w.kx >= 0 and -1 or 1) * clamp(w.long + .25, 0, 1)
 			local dir = (w.normal * .55 + tread * .8 + (w.speed > 1 and w.vel.Unit * (w.side * .7) or Vector3.zero)).Unit
+			if j.tint ~= v.smoke then j.tint = v.smoke j.e.Color = ColorSequence.new(v.smoke or puff.props.Color) end
 			aim(j, w.at + w.normal * .25 - fwd * .5, dir)
 			local d = math.max((w.at - eye).Magnitude, 9)
 			spent += rate * size[q[1]] / (d * d)

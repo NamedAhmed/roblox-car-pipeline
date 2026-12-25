@@ -114,7 +114,7 @@ function Lights.update(dt, mine, out)
 					local lit = r.now > .08
 					b[2].Parent = not lit and b[1] or nil
 					b[1].Material = lit and Enum.Material.Neon or b[3]
-					b[1].Color = lit and Color3.new():Lerp(b[5], .35 + .65 * r.now) or b[4]
+					b[1].Color = lit and Color3.new():Lerp(b[5] == WHITE and v.lamp or b[5], .35 + .65 * r.now) or b[4]
 				end
 				for _, g in r.gui do g.gui.Enabled = r.now > .03 g.frame.BackgroundTransparency = 1 - r.now * .85 end
 			end
@@ -131,7 +131,7 @@ function Lights.update(dt, mine, out)
 			r.at.back.CFrame = CFrame.new(0, h.y, c.back + .3) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(-.3, 0, 0)
 			for _, a in r.at do a.Parent = v.body end
 		end
-		for _, n in { "headL", "headR" } do r[n].Enabled, r[n].Brightness, r[n].Shadows = on > 0, on == 2 and 6 or 3, v == mine end
+		for _, n in { "headL", "headR" } do r[n].Color = v.lamp or WHITE r[n].Enabled, r[n].Brightness, r[n].Shadows = on > 0, on == 2 and 6 or 3, v == mine end
 		r.ahead.Enabled, r.ahead.Brightness = on > 0 and far < 120, on == 2 and 4 or 1.2
 		r.back.Color, r.back.Brightness = back and WHITE or RED, back and 1.6 or braking and 1.4 or .4
 	end

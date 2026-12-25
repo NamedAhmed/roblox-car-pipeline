@@ -57,13 +57,15 @@ local function skin(m, up, na, nb, cast, alpha, colour, lift)
 	for _, id in e:GetVertices() do e:SetPosition(id, e:GetPosition(id) - mid) end
 	return e, mid
 end
-return function(row, body)
+return function(row, body, kinds)
+	kinds = kinds or { "Snow", "Mud", "Twin", "Single", "Sides" }
 	local home = RS:FindFirstChild("CarSkins") or Instance.new("Folder")
 	home.Name, home.Parent = "CarSkins", RS
-	local old = home:FindFirstChild(body.Name) if old then old:Destroy() end
-	local folder = Instance.new("Folder") folder.Name = body.Name
+	local folder = home:FindFirstChild(body.Name) or Instance.new("Folder")
+	folder.Name = body.Name
+	for _, q in folder:GetChildren() do if table.find(kinds, (q.Name:match("^%a+"))) then q:Destroy() end end
 	local said = {}
-	for _, kind in { "Snow", "Mud" } do
+	for _, kind in kinds do
 		local m, up = copyOf(body)
 		local box, size = m:GetBoundingBox()
 		local mid, h = box.Position - up, size / 2
@@ -72,6 +74,17 @@ return function(row, body)
 			if kind == "Snow" then
 				keep(skin(m, up, 18, 34, function(a, b) return V(mid.X + (a * 2 - 1) * h.X * .97, mid.Y + h.Y + 2, mid.Z + (b * 2 - 1) * h.Z * .97), V(0, -size.Y - 2, 0) end,
 					function(p, hit) return hit.Normal.Y > .55 and p.Y > mid.Y - h.Y * .45 and clamp((hit.Normal.Y - .55) * 3, 0, 1) * (.75 + noise(p.X * .8, p.Z * .8) * .5) or 0 end, C(.95, .97, 1), .16))
+			elseif kind == "Twin" or kind == "Single" then -- painted stripes over the top, from nose to tail
+				for _, x in kind == "Twin" and { -.34, .34 } or { 0 } do
+					local w = kind == "Twin" and .2 or .42
+					keep(skin(m, up, 3, 90, function(a, b) return V(mid.X + x + (a * 2 - 1) * w, mid.Y + h.Y + 2, mid.Z + (b * 2 - 1) * h.Z * .985), V(0, -size.Y - 2, 0) end,
+						function(p, hit) return hit.Instance.Name ~= "Glass" and hit.Instance.Name ~= "Head" and hit.Normal.Y > .35 and p.Y > mid.Y - h.Y * .5 and 1 or 0 end, C(1, 1, 1), .02))
+				end
+			elseif kind == "Sides" then
+				for _, side in { -1, 1 } do
+					keep(skin(m, up, 70, 2, function(a, b) return V(mid.X + side * (h.X + 1), mid.Y - h.Y * .28 + (b - .5) * .28, mid.Z + (a * 2 - 1) * h.Z * .9), V(-side * (h.X + 1), 0, 0) end,
+						function(p, hit) return math.abs(hit.Normal.X) > .5 and math.abs(p.X - mid.X) > h.X * .6 and 1 or 0 end, C(1, 1, 1), .02))
+				end
 			else
 				local low, tall = mid.Y - h.Y, size.Y
 				local function dirty(p) -- thick at the bottom and behind the wheels, broken up by noise
@@ -91,7 +104,7 @@ return function(row, body)
 			if result ~= Enum.CreateAssetResult.Success then table.insert(said, kind .. n .. " " .. tostring(result)) continue end
 			local p = AssetService:CreateMeshPartAsync(Content.fromAssetId(id), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Performance })
 			p.Name, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow, p.DoubleSided = kind .. n, false, false, false, true, false, true
-			p.Material = kind == "Snow" and Enum.Material.Snow or Enum.Material.Mud
+			p.Material = kind == "Snow" and Enum.Material.Snow or kind == "Mud" and Enum.Material.Mud or Enum.Material.SmoothPlastic
 			p:SetAttribute("At", q.at)
 			p.Anchored, p.Parent = true, folder
 			q.e:Destroy()

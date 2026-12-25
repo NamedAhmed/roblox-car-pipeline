@@ -54,6 +54,23 @@ local function feel(look)
 	local sy = low(2.3, 0)
 	local gap = look.front - look.rear - look.r * 2
 	s.Skirts = { at = V(math.max(flank(sy + .04, 0), flank(sy + .2, 0)), sy, -(look.front + look.rear) / 2), length = gap * .88, tall = .45 }
+	-- the rest: rear end, bonnet, roof
+	local wide = math.min(size.X, 7)
+	local function tail(x, y) local h = cast(V(x, y, back + 3), V(0, 0, -size.Z / 2)) return h and h.Z or back end
+	local by = low(.05, back - .5)
+	s.Diffuser = { at = V(0, by + .05, tail(.05, by + .15) - .25), width = wide * .5 }
+	s.Tips = { at = V(wide * .27, by + .1, math.max(tail(wide * .27, by + .3), tail(.05, by + .3)) - .1) }
+	local bz = -look.front - .1
+	local b0, b1 = top(.05, bz - .5), top(.05, bz + .5)
+	if tall - b1 > .7 and math.abs(b1 - b0) < .5 then s.Scoop = { at = V(0, (b0 + b1) / 2, bz), pitch = math.deg(math.atan2(b1 - b0, 1)) } end -- no bonnet, no scoop
+	local rz = (a + b) / 2
+	if b - a > 1 then
+		s.Rack = { at = V(0, top(.05, rz) - .03, rz), width = wide * .5, length = math.clamp(b - a, 1.6, 3.4) }
+		s.Lamps = { at = V(0, top(.05, a + .3) - .02, a + .3), width = wide * .42 }
+	end
+	s.Bull = { at = V(0, tall * .3, nose(.05, tall * .3)), width = math.min(3.9, wide * .6) }
+	s.Hook = { at = V(wide * .2, tall * .22, nose(wide * .2, tall * .22)) }
+	s.Plate = { at = V(0, tall * .42, tail(.05, tall * .42) + .03) }
 	m:Destroy()
 	felt[look.body] = s
 	return s
@@ -63,10 +80,16 @@ local function spot(v, name)
 	return own and own[name] or known and known[name] or feel(v.look)[name]
 end
 
+Mods.spot = spot
 -- can this car show this row at all?
 function Mods.has(v, row)
 	store = store or RS:FindFirstChild("CarMods")
-	if row.slot or row.wheel then return store ~= nil end
+	if row.slot then return store ~= nil and store:FindFirstChild(row.choices[2].part) ~= nil and spot(v, row.slot) ~= nil end
+	if row.wheel then return store ~= nil end
+	if row.key == "Nitrous" then return v.spec.boost ~= nil end
+	if row.tab == "Stripes" then local s = RS:FindFirstChild("CarSkins") s = s and s:FindFirstChild(v.look.body) return s ~= nil and s:FindFirstChild("Twin1") ~= nil end
+	if row.tab == "Cabin" then return api.systems.Cockpit ~= nil and api.systems.Cockpit.fits(v) end
+	if v.look.sound and v.look.sound.electric and (row.tab == "Exhaust" and row.key ~= "Horn" or row.key == "Turbo") then return false end
 	return true
 end
 
@@ -96,7 +119,7 @@ local function fix(v, m, part, name, where, turned)
 	else s = V(r.width and where.width and where.width / r.width or 1, r.tall and where.tall and where.tall / r.tall or 1, r.length and where.length and where.length / r.length or 1) end
 	local p = where.at * k
 	if turned then p = V(-p.X, p.Y, p.Z) end
-	local at = CFrame.new(p) * CFrame.Angles(0, rad((where.yaw or 0) + (turned and 180 or 0)), 0) * CFrame.Angles(rad(-(where.pitch or 0)), 0, 0)
+	local at = CFrame.new(p) * CFrame.Angles(0, rad((where.yaw or 0) + (turned and not rule.mirror and 180 or 0)), 0) * CFrame.Angles(rad(-(where.pitch or 0)), 0, 0)
 	local out = {}
 	for _, mesh in folder:GetChildren() do table.insert(out, hang(m, mesh, hub and hub.hub or v.body, hub and hub.home or CFrame.identity, at, s * k, true)) end
 	return out
@@ -178,7 +201,7 @@ local function colours(v, m, set)
 	if plain.material == Enum.Material.SmoothPlastic then plain = { material = Enum.Material.Metal, shine = .16 } end -- a body with painted maps: new parts wear normal car paint
 	for _, p in m.made do
 		local mat = List.materials[p.Name]
-		if mat and mat.paint then coat(p, body, plain) elseif mat then p.Color = mat.colour end
+		if mat and mat.paint then coat(p, body, plain) elseif mat then p.Color = mat.from and set[mat.from] or mat.colour end
 	end
 	local glass = set.Tint and List.byKey.Tint.byId[set.Tint].glass
 	for _, p in v.glass do
@@ -193,7 +216,7 @@ local function colours(v, m, set)
 end
 
 local COLOUR = {} -- attributes that only recolour
-for _, r in List.rows do if r.key == "Finish" or r.key == "Tint" or r.kind == "colour" then COLOUR[r.name] = true end end
+for _, r in List.rows do if r.key == "Finish" or r.key == "Tint" or r.kind == "colour" or r.tab == "Lights" or r.tab == "Exhaust" and not r.slot or r.tab == "Stripes" or r.tab == "Cabin" then COLOUR[r.name] = true end end
 local function dress(v, m)
 	store = store or RS:FindFirstChild("CarMods")
 	local set = Mods.read(v.car)
