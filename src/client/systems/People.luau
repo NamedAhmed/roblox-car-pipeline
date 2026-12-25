@@ -114,6 +114,63 @@ local function aiming(T, R, s, look) -- both hands on the gun. Inside a car the 
 	R.gunAt = CFrame.lookAlong(hand + dir * .3 + V(0, .12, 0), dir) * ANG((R.kick or 0) * 2, 0, 0)
 end
 
+---- getting in and out: one timeline, played forwards or backwards. A: on foot, B: in the seat. u: 0 outside, 1 seated
+-- Walk to the door, take the handle, draw it back, one leg in, duck under the roof, sit, pull the other leg in and the door shut.
+local TIMES = { 0, .22, .38, .60, .80, 1 }
+local function curve(keys, u) -- a smooth line through the keys, no stops between them
+	local i = 1
+	while i < #TIMES - 1 and u > TIMES[i + 1] do i += 1 end
+	local t0, t1 = TIMES[i], TIMES[i + 1]
+	local h = t1 - t0
+	local a, b = keys[i], keys[i + 1]
+	local m0 = i > 1 and (b - keys[i - 1]) / (t1 - TIMES[i - 1]) or Vector3.zero
+	local m1 = i + 2 <= #TIMES and (keys[i + 2] - a) / (TIMES[i + 2] - t0) or Vector3.zero
+	local x = math.clamp((u - t0) / h, 0, 1)
+	local x2, x3 = x * x, x * x * x
+	return a * (2 * x3 - 3 * x2 + 1) + m0 * (h * (x3 - 2 * x2 + x)) + b * (3 * x2 - 2 * x3) + m1 * (h * (x3 - x2))
+end
+local function step(a, b, c, u, t0, t1, t2, t3) -- a foot stands still, or it is in the air on its way to the next place
+	local from, to, x
+	if u < t2 then from, to, x = a, b, (u - t0) / (t1 - t0) else from, to, x = b, c, (u - t2) / (t3 - t2) end
+	x = math.clamp(x, 0, 1)
+	local far = math.min((to - from).Magnitude, 2.5)
+	return from:Lerp(to, smooth(x)) + V(0, math.sin(x * math.pi) * far * .22, 0)
+end
+local function boarding(T, R, A, u) -- T comes in as the seat pose B and goes out as the pose at u
+	local s, side, wide = R.s, R.s.side, R.list.wide
+	local z, H, ground = s.hip.Z, A.hip.Y, math.min(A.fl.Y, A.fr.Y)
+	local size = R.size
+	local b = {}
+	for _, k in KEYS do b[k] = T[k] end
+	local yaw = side * 1.05
+	local near = A.turn.Y + math.pi -- do not spin the long way round
+	local y0 = yaw + math.round((A.turn.Y - yaw) / (2 * math.pi)) * 2 * math.pi
+	local spin = y0 - yaw
+	local out = V(side * (wide + 1.0), H, z + .15)
+	local pull = V(side * (wide + 1.35), H - .08, z + .75)
+	local duck = V(side * math.max(wide - .45, math.abs(b.hip.X) + .35), b.hip.Y + math.min(.75, (H - b.hip.Y) * .5), z + .12)
+	T.hip = curve({ A.hip, out, pull, duck, b.hip + V(side * .12, .06, .04), b.hip }, u)
+	T.turn = curve({ A.turn, V(0, y0, 0), V(0, y0 - side * .25, 0), V(-.1, spin + side * .55, side * .12), V(.02, spin + side * .28, 0), b.turn + V(0, spin, 0) }, u)
+	if spin ~= 0 and u >= 1 then T.turn = b.turn end
+	T.chest = curve({ A.chest, V(-.10, 0, 0), V(.04, -side * .12, 0), V(-.78, -side * .2, 0), V(-.42, side * .15, 0), b.chest }, u)
+	T.look = curve({ A.look, V(-side * .3, -.35, 0), V(-side * .2, -.35, 0), V(side * .1, -.1, 0), V(side * .5, -.35, 0), b.look }, u)
+	-- the hand nearer the tail works the door, the other one goes ahead to the wheel
+	local handle = V(side * (wide + .05), ground + 2.45 * size, z + .1)
+	local edge = V(side * (wide + 1.05), handle.Y, z - .45)
+	local pullIn = V(side * (wide + .35), b.hip.Y + .75 * size, z - 1.5)
+	local work, lead = side < 0 and "hr" or "hl", side < 0 and "hl" or "hr"
+	local hang = V(side * (wide + 1.6), H - .35 * size, z + .5)
+	local roof = V(side * (wide - .3), R.list.roof - .1, z - .7)
+	T[work] = curve({ A[work], handle, edge, roof, b[work]:Lerp(b.hip + V(0, .8, -.8), .4), b[work] }, u)
+	T[lead] = curve({ A[lead], hang, hang + V(0, 0, .5), b[lead]:Lerp(duck, .35), pullIn, b[lead] }, u)
+	if s.kind ~= "drive" then T[lead], T[work] = T[work], T[lead] T[work] = curve({ A[work], handle, edge, roof, pullIn, b[work] }, u) T[lead] = curve({ A[lead], hang, hang, b[lead] + V(0, .5, 0), b[lead], b[lead] }, u) end
+	-- feet: the one nearer the nose goes in first
+	local first, last = side < 0 and "fl" or "fr", side < 0 and "fr" or "fl"
+	if side * (b[first].X - b[last].X) > 0 then first, last = last, first end
+	T[first] = step(A[first], V(side * (wide + .75), ground, z - .25), b[first], u, 0, .13, .40, .60)
+	T[last] = step(A[last], V(side * (wide + .95), ground, z + .45), b[last], u, .09, .24, .62, .88)
+end
+
 local function rowOf(car, seat)
 	local look = Config.byId[car:GetAttribute("Look")]
 	local list = Seats.list(look, api.Sim.specs[look.spec])
@@ -121,15 +178,16 @@ local function rowOf(car, seat)
 end
 local function begin(p, char, v, seat)
 	local s, list = rowOf(v.car, seat)
-	local c = Visual_sit(p, v, s.door and SCALE or 1)
+	local c = Visual_sit(p, v, 1)
 	if not c or not (c.rig.UpperTorso and c.rig.LeftHand and c.rig.LeftFoot) then if c then api.Visual.stand(p, v) end return end -- old six-part bodies stay as they are
 	local rig = c.rig
 	local function len(a, b) return (rig[b].a.Position - rig[a].b.Position).Magnitude end
 	local thigh = len("LeftUpperLeg", "LeftLowerLeg")
 	local R = { p = p, char = char, v = v, seat = seat, s = s, list = list, model = c.model, rig = rig, limbs = c.limbs, out = {}, T = {}, from = {}, now = {}, t = 1, lean = 0, look = Vector3.zero, dt = 0, thigh = thigh, rim = .52,
 		leg = thigh + len("LeftLowerLeg", "LeftFoot"), arm = len("LeftUpperArm", "LeftLowerArm") + len("LeftLowerArm", "LeftHand"), size = c.limbs.LowerTorso.Size.X / 2,
-		grip = { { on = math.pi - .25 + (v.hand or 0), t = 1 }, { on = .25 + (v.hand or 0), t = 1 } }, real = {}, head = {} }
+		grip = { { on = math.pi - .25 + (v.hand or 0), t = 1 }, { on = .25 + (v.hand or 0), t = 1 } }, real = {}, head = {}, stood = {}, tall = {} }
 	R.sole = c.limbs.LeftFoot.Size.Y / 2 + rig.LeftFoot.b.Y
+	R.ghost = c.ghost
 	R.back = (rig.UpperTorso.a.Position - rig.LeftUpperLeg.a.Position).Y + (rig.LeftUpperArm.a.Position - rig.UpperTorso.b.Position).Y
 	for _, q in v.model:GetChildren() do if q.Name == "Steer" then R.rim = math.max(q.Size.X, q.Size.Y) / 2 * .93 end end
 	for _, q in char:GetDescendants() do if q:IsA("BasePart") then table.insert(R.real, q) end end
@@ -144,11 +202,27 @@ local function begin(p, char, v, seat)
 			if handle and on == c.limbs.Head then
 				table.insert(R.head, handle)
 				local top = s.eye.Y + (handle.Position.Y - on.Position.Y) + handle.Size.Y / 2
-				if s.door and top > roof + .3 then handle.Transparency = 1 end -- tall hats do not fit under a roof
-			elseif handle and s.door and handle.Size.Magnitude > 2.6 then handle.Transparency = 1 end -- wings and capes neither
+				if s.door and top > roof + .3 then table.insert(R.tall, handle) end -- tall hats do not fit under a roof
+			elseif handle and s.door and handle.Size.Magnitude > 2.6 then table.insert(R.tall, handle) end -- wings and capes neither
 		end
 	end
 	for _, name in { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm" } do table.insert(R.head, c.limbs[name]) end -- what would be in front of your own eyes
+	-- drawn life size outside and a little smaller in the seat: it changes while they duck in, where nobody sees it
+	local full, first = c.model:GetScale(), {}
+	for name, j in rig do first[name] = { a = j.a, b = j.b } end
+	local base = {}
+	for _, key in { "thigh", "leg", "arm", "size", "sole", "back" } do base[key] = R[key] end
+	R.scale = 1
+	function R.fit(x)
+		if math.abs(x - R.scale) < .004 and x ~= SCALE and x ~= 1 or x == R.scale then return end
+		R.scale = x
+		c.model:ScaleTo(full * x)
+		for name, j in rig do local f = first[name] j.a, j.b = f.a.Rotation + f.a.Position * x, f.b.Rotation + f.b.Position * x end
+		for key, n in base do R[key] = n * x end
+		R.thick = nil
+	end
+	R.small = s.door and SCALE or 1
+	R.fit(R.small)
 	People.riders[p] = R
 	return R
 end
@@ -220,22 +294,24 @@ local function draw(R, dt)
 			for _, k in KEYS do T[k] = a[k]:Lerp(T[k], e) end
 		end
 		if R.t < 1 then
-			R.t = math.min(R.t + dt / R.time * (v.root.AssemblyLinearVelocity.Magnitude > 2.5 * S and 3 or 1), 1)
-			local t = R.leaving and 1 - R.t or R.t
-			for _, k in KEYS do
-				local a, b = R.from[k], T[k]
+			R.t = math.min(R.t + dt / (R.time * (workspace:GetAttribute("SlowPeople") or 1)) * (v.root.AssemblyLinearVelocity.Magnitude > 2.5 * S and 3 or 1), 1)
+			if R.door then
+				local x = R.t + (smooth(R.t) - R.t) * .5
+				local A = R.from
+				if R.leaving then -- the same steps, backwards
+					A = R.stood
+					for _, k in KEYS do A[k] = T[k] T[k] = R.from[k] end
+					x = 1 - x
+				end
+				boarding(T, R, A, x)
+				R.fit(1 + (R.small - 1) * smooth((x - .5) / .3))
+			else
 				local e = smooth(R.t)
-				-- body first, feet follow
-				if k == "fl" or k == "fr" then e = smooth((R.t - (((k == "fl") == (s.side > 0)) and .15 or .4)) / .6) end
-				T[k] = a:Lerp(b, e)
+				for _, k in KEYS do T[k] = R.from[k]:Lerp(T[k], (k == "fl" or k == "fr") and smooth((R.t - (((k == "fl") == (s.side > 0)) and .05 or .35)) / .6) or e) end
+				T.hip += V(0, math.sin(R.t * math.pi) * .45, 0)
+				T.chest -= V(math.sin(R.t * math.pi) * .35, 0, 0)
 			end
-			if R.door then -- past the open door, head down, over the sill
-				local bell = math.sin(math.clamp(t, 0, 1) * math.pi)
-				local out = V(s.side * bell * .7, 0, 0)
-				T.hip += out
-				T.chest -= V(.7 * bell, 0, 0)
-				T.fl += V(0, bell * .5, 0) T.fr += V(0, bell * .5, 0)
-			else T.hip += V(0, math.sin(R.t * math.pi) * .3, 0) end
+			if R.t >= 1 and not R.leaving then R.fit(R.small) end
 		end
 		solve(R, T)
 	end
@@ -244,8 +320,14 @@ local function draw(R, dt)
 		if cf then table.insert(parts, p) table.insert(frames, v.shown * cf) end
 	end
 	for _, q in R.real do q.LocalTransparencyModifier = 1 end
-	local hide = mine and api.Chase.inside()
-	if R.hide ~= hide then R.hide = hide for _, q in R.head do q.LocalTransparencyModifier = hide and 1 or 0 end
+	local under = R.door == nil or (R.leaving and 1 - R.t or R.t) > .52 -- tall hats and wings go as they duck under the roof
+	if under ~= R.under then R.under = under for _, q in R.tall do q.LocalTransparencyModifier = under and 1 or 0 end end
+	if next(R.ghost) then -- a sealed body: you see them get in and out, and each other in the kit cabin
+		local seen = (R.leaving and R.t > .22 or not R.leaving and R.t < .78) or api.systems.Cockpit ~= nil and api.systems.Cockpit.on(v)
+		if seen ~= R.seen then R.seen = seen for q, was in R.ghost do q.Transparency = seen and was or 1 end end
+	end
+	local hide = mine and R.t > .6 and not R.leaving and api.Chase.inside()
+	if R.hide ~= hide then R.hide = hide for _, q in R.head do q.LocalTransparencyModifier = (hide or under and table.find(R.tall, q)) and 1 or 0 end
 		R.thick = R.thick or {}
 		for _, name in { "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand" } do -- blocky arms would hide the wheel from your own eyes
 			local q = R.limbs[name]
@@ -282,8 +364,9 @@ function People.update(dt)
 				local from = was and v.shown:ToObjectSpace(was)
 				if R and from and (from.Position - R.s.hip).Magnitude < 14 then
 					standing(R.T, R, from)
-					snapshot(R, .9)
 					R.door = R.s.door ~= nil
+					snapshot(R, (R.door and 1.35 or .75) + math.clamp((from.Position - R.s.hip).Magnitude - 4, 0, 8) * .06)
+					if R.door then R.fit(1) standing(R.T, R, from) snapshot(R, R.time) end
 				end
 			elseif R.seat ~= seat then
 				snapshot(R, .5)
@@ -291,8 +374,8 @@ function People.update(dt)
 				R.s, R.list = rowOf(v.car, seat)
 			end
 		elseif R and not R.leaving and not char:GetAttribute("Swap") then
-			snapshot(R, .7)
 			R.leaving, R.door = true, R.s.door ~= nil
+			snapshot(R, R.door and 1.05 or .7)
 		elseif h and h.RootPart and not R then foot[p] = h.RootPart.CFrame end
 		if R then
 			if R.leaving and R.t >= 1 or not R.v.shown or not R.v.root.Parent then finish(R) else draw(R, dt) end

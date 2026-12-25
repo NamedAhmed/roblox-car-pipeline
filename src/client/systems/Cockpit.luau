@@ -150,15 +150,10 @@ local function hide(n) -- the sealed body goes, its bonnet and front wings stay
 		end
 	end
 end
-local function ghosts(v, on) -- the people in a sealed car are only drawn for each other in here
-	for _, r in v.riders do
-		for q, was in r.ghost or {} do q.Transparency = on and was or 1 end
-	end
-end
+function Cockpit.on(v) return now ~= nil and now.v == v and now.sealed end
 local function clear()
 	if not now then return end
 	for p in now.hidden do if p.Parent then p.LocalTransparencyModifier = 0 end end
-	if now.sealed then ghosts(now.v, false) end
 	now.folder:Destroy()
 	now = nil
 end
@@ -173,7 +168,7 @@ function Cockpit.update(dt, v, out)
 	if not want then return end
 	if not now then now = build(v) now.key = key tick = 1 end
 	tick += dt
-	if tick > .25 then tick = 0 hide(now) if now.sealed then ghosts(v, true) end end
+	if tick > .25 then tick = 0 hide(now) end
 	if now.dials and out and out.s then read(now.dials, v, out.s, out.vf) end
 end
 return Cockpit

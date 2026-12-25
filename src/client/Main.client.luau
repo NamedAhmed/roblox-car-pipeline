@@ -48,12 +48,13 @@ local function mine()
 	return root and Visual.cars[root]
 end
 local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   M customise   N style   F get out"
+local blendFrom, blend = CFrame.identity, 1
 RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	dt = math.min(dt, .1)
 	local v = mine()
 	if v ~= current then
 		if current then call("leave", current) end
-		if v then call("enter", v) end
+		if v then call("enter", v) blendFrom, blend = workspace.CurrentCamera.CFrame, 0 end
 		current = v
 		api.current = v
 		Chase.reset()
@@ -77,7 +78,13 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 	local near
 	if v then
 		Chase.cursor = Tuner.open() or api.cursor == true or (systems.ModsPanel ~= nil and systems.ModsPanel.cursor())
-		if not workspace:GetAttribute("FreeCam") then Chase.update(dt, v, out) end -- set by tools/play.py pictures
+		if not workspace:GetAttribute("FreeCam") then Chase.update(dt, v, out)
+			if blend < 1 then -- the camera glides from behind your head to behind the car
+				blend = math.min(blend + dt / .8, 1)
+				local c, e = workspace.CurrentCamera, blend * blend * (3 - 2 * blend)
+				c.CFrame = blendFrom:Lerp(c.CFrame, e)
+			end
+		end -- set by tools/play.py pictures
 	else
 		near = systems.People and systems.People.near
 	end

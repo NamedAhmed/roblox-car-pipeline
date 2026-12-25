@@ -30,11 +30,11 @@ local function open(car, name, to)
 	local cabin = api.systems.Cabin
 	if cabin and cabin.open then cabin.open(car, name, to) else car:SetAttribute("Open_" .. name, to) end
 end
-local function swing(car, name) -- opens now, shuts by itself
+local function swing(car, name, hold) -- opens now, shuts by itself. hold: seconds, long enough for the drawn person to get through
 	if not name or car:GetAttribute("Broken_" .. name) then return end
 	open(car, name, 1)
-	for _, d in doors do if d.car == car and d.name == name then d.at = os.clock() return end end
-	table.insert(doors, { car = car, name = name, at = os.clock() })
+	for _, d in doors do if d.car == car and d.name == name then d.at, d.hold = os.clock(), hold return end end
+	table.insert(doors, { car = car, name = name, at = os.clock(), hold = hold })
 end
 local function group(char, name) for _, p in char:GetDescendants() do if p:IsA("BasePart") then p.CollisionGroup = name end end end
 local function seatOf(char) local h = char and char:FindFirstChildOfClass("Humanoid") return h and h.SeatPart, h end
@@ -93,7 +93,7 @@ local function leave(p)
 	local tall = h.HipHeight + (h.RootPart and h.RootPart.Size.Y / 2 or 1)
 	local speed = root and root.AssemblyLinearVelocity or Vector3.zero
 	local to = info and root and exits(root, seat, info, list, char, tall)
-	if info and info.door then swing(car, info.door) end
+	if info and info.door then swing(car, info.door, .85) end
 	h.Sit = false
 	local w = seat:FindFirstChild("SeatWeld")
 	if w then w:Destroy() end -- else the move below pulls on the car
@@ -122,7 +122,7 @@ local function enter(p, car, name)
 		if not name or s.name == name then
 			local st = free(car, s.name)
 			if st then
-				if s.door then swing(car, s.door) end
+				if s.door then task.delay(.22 * (workspace:GetAttribute("SlowPeople") or 1), swing, car, s.door, .95) end -- once the hand is on it
 				sit(p, char, h, st, s)
 				return true
 			end
@@ -206,7 +206,7 @@ function People.step(dt)
 	for n = #doors, 1, -1 do
 		local d = doors[n]
 		local root = d.car.Parent and d.car.PrimaryPart
-		if not root or now - d.at > .75 or now - d.at > .15 and root.AssemblyLinearVelocity.Magnitude > 2.5 * S then
+		if not root or now - d.at > d.hold * (workspace:GetAttribute("SlowPeople") or 1) or now - d.at > .15 and root.AssemblyLinearVelocity.Magnitude > 2.5 * S then
 			table.remove(doors, n)
 			if root then open(d.car, d.name, 0) end
 		end

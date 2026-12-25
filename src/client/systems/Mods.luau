@@ -46,6 +46,9 @@ local function feel(look)
 	local z = back - .95
 	while z > back - 2.2 and top(.05, back - .4) < 1 do z -= .1 end
 	if top(.05, z - .8) - top(.05, z) > .6 or top(.05, z) > tall - .9 then z = b - .3 end -- hatchback or van: up on the end of the roof
+	for _, p in m:GetChildren() do -- a flat boot lid beats every guess: the spoiler goes on its back edge
+		if p:GetAttribute("Part") == "Boot" and p.Name == "Paint" and p.Size.Y < 1.35 then z = p.Position.Z + p.Size.Z / 2 - .5 end
+	end
 	local y0, y1 = top(1.3, z - .4), top(1.3, z + .4)
 	s.Spoiler = { at = V(0, (y0 + y1) / 2, z), width = math.min(5.1, flank(math.max(y1 - .3, 1), z) * 1.85), pitch = math.clamp(math.deg(math.atan2(y1 - y0, .8)), -14, 14) }
 	local fz = nose(.05, tall * .3)
