@@ -1,48 +1,18 @@
 -- All car sound, made on each device from what it can see: engines, tyres, wind, knocks, crashes, doors, indicators and horns.
 -- The listener is set in world/build.luau. Never set SoundService.DefaultListenerLocation while the game runs: it freezes a Server Authority client.
 local RS, RunService = game:GetService("ReplicatedStorage"), game:GetService("RunService")
+local Voice = require(RS:WaitForChild("CarKit"):WaitForChild("Voice")) -- what each car sounds like, from its own numbers
 local Sound = {}
 local S -- studs in one metre
 local api
 local NR, clamp, random = NumberRange.new, math.clamp, math.random
 
--- Engine families. A car picks one with `sound = "name"` in its Config.cars row; without it, family() picks from its numbers.
--- pitch and volume of the engine, eq: low, mid, high in dB. horn: its pitch. turbo: whistle and blow-off. pops: crackle on a lift-off.
--- loops = { idle = .., load = .., off = .. } (names in LOOPS) gives a family its own recordings.
-local ENGINES = {
-	turboSix = { pitch = 1, eq = { 0, 0, 0 }, volume = 1, horn = 1.08, turbo = true, pops = true }, -- the present sound, untouched
-	six = { pitch = .96, eq = { 1, 0, -1 }, volume = 1, horn = 1 },
-	four = { pitch = 1.14, eq = { -3, 1, 1 }, volume = .95, horn = 1.16, pops = true },
-	classic = { pitch = .84, eq = { 3, 0, -5 }, volume = 1.05, horn = .88 },
-	eight = { pitch = .78, eq = { 4, -1, -3 }, volume = 1.1, horn = .94, pops = true },
-	big = { pitch = .64, eq = { 5, -2, -8 }, volume = 1.15, horn = .7 },
-}
-local function family(v)
-	local row = v.look.sound and ENGINES[v.look.sound]
-	if row then return row end
-	local spec = v.spec
-	local n = spec.engine.cylinders
-	if n then return n <= 4 and ENGINES.four or n < 8 and ENGINES.six or ENGINES.eight end
-	if spec.mass >= 2200 then return ENGINES.big end
-	if spec.engine.redline >= 7800 then return ENGINES.four end
-	if spec.mass >= 1700 or spec.engine.redline <= 6000 then return ENGINES.eight end
-	return ENGINES.six
-end
--- the family, shifted a little by the car's name so two of a family never sound quite the same
-local function character(v)
-	local f, h = family(v), 0
-	local name = v.car.Name
-	for i = 1, #name do h = (h * 31 + name:byte(i)) % 997 end
-	local c = table.clone(f)
-	local k = v.look.sound and 0 or h / 997 - .5 -- a car that chose its family gets it exactly
-	c.pitch, c.horn = f.pitch * (1 + k * .08), f.horn * (1 + k * .1)
-	return c
-end
-
 -- loops: id, loop region in seconds. The first three are the sound the owner likes; their code below is unchanged.
 local LOOPS = {
+	hum = { 90128839222187 }, -- the second bank of cylinders, a little out of step with the first
 	idle = { 90128839222187 }, load = { 93634035970897 }, skid = { 124978127809544 },
 	off = { 93634035970897 }, -- the load loop again, lower and darker, for a closed throttle at speed
+	motor = { 9116979725, NR(1, 2.8) }, -- electric cars
 	whine = { 9116979725, NR(1, 2.8) }, horn = { 9120382911, NR(.25, 1.35) },
 	gravel = { 9120075324, NR(3.6, 4.7) }, grass = { 9114518077, NR(.15, 1.15) },
 	wind = { 9119412790, NR(.5, 8.5) },
@@ -144,11 +114,11 @@ end
 local function loop(voice, name)
 	local p = voice.loops[name]
 	if p then return p end
-	local def = LOOPS[voice.c.loops and voice.c.loops[name] or name]
+	local def = LOOPS[name]
 	p = make("AudioPlayer", { Name = name, Asset = "rbxassetid://" .. def[1], Looping = true, Volume = 0 }, voice.part)
 	if def[2] then p.LoopRegion = def[2] p.TimePosition = def[2].Min end
 	local into = voice.filter
-	if name == "idle" or name == "load" then into = voice.eq elseif name == "off" then into = voice.dark end
+	if name == "idle" or name == "load" or name == "hum" then into = voice.eq elseif name == "off" then into = voice.dark end
 	wire(p, into)
 	voice.loops[name] = p
 	return p
@@ -174,7 +144,7 @@ for _, n in GLASS do BROKENKEY[n] = "Broken_" .. n end
 
 local function newVoice(v)
 	local part, emitter, filter = speaker("Car_" .. v.car.Name)
-	local c = character(v)
+	local c = Voice.of(v.spec, v.look.sound)
 	local eq = make("AudioEqualizer", { LowGain = c.eq[1], MidGain = c.eq[2], HighGain = c.eq[3] }, part)
 	local dark = make("AudioEqualizer", { LowGain = c.eq[1] + 2, MidGain = c.eq[2] - 5, HighGain = c.eq[3] - 20 }, part)
 	wire(eq, filter) wire(dark, filter)
@@ -286,15 +256,31 @@ local function update(dt, voice, mine, out, dist)
 	-- engine
 	local level = on and c.volume * far * (1 - .4 * voice.shift) or 0
 	local calm = 1 - rev * .7
-	local wob = math.noise(voice.t * 5.3, voice.wobble) * calm
+ -- every number below comes from kit/Voice
+	local lump = c.lump
+	local wob = math.noise(voice.t * 5.3, voice.wobble) * calm * lump
+	local beat = math.sin(voice.t * (6 + rev * 30) * math.pi) * lump * calm * calm -- you can count a big single at idle, never a twelve
 	local pitch = c.pitch * (1 + wob * .022 - .035 * voice.shift)
-	level *= 1 + math.noise(voice.t * 8.1, voice.wobble + 7) * .12 * calm
+	local climb = c.climb
+	level *= 1 + math.noise(voice.t * 8.1, voice.wobble + 7) * .12 * calm + beat * .1
+	-- working hard: loaded engines get rough and bright, an engine on the limiter stutters
+	local limit = rev > .985 and voice.gas > .6 and math.sin(voice.t * 75) > 0 and .45 or 1
+	level *= limit
 	voice.level = level
-	set(voice, "idle", .5 * (1 - .4 * voice.gas) * level, (.6 + rev * 1.15) * pitch)
-	set(voice, "load", (.08 + .6 * voice.gas * (.4 + .6 * rev)) * level, (.5 + rev * 1.05) * pitch)
-	set(voice, "off", .3 * (1 - voice.gas) * clamp((rev - .25) * 1.6, 0, 1) * level, (.36 + rev * .8) * pitch)
+	if c.electric then
+		set(voice, "motor", (.03 + .16 * voice.gas + .08 * rev) * level, .35 + rev * 2.4)
+		set(voice, "hum", .1 * level * voice.gas, .5 + rev * .4)
+	else
+		local pull = Voice.pull(c, rev)
+		set(voice, "idle", .5 * (1 - .4 * voice.gas) * level, (.6 + rev * 1.15 * climb) * pitch)
+		set(voice, "load", (.08 + .62 * voice.gas * pull) * level, (.5 + rev * 1.05 * climb) * pitch)
+		set(voice, "off", .3 * (1 - voice.gas) * clamp((rev - .25) * 1.6, 0, 1) * level, (.36 + rev * .8 * climb) * pitch)
+		if c.cylinders >= 8 then set(voice, "hum", .22 * (.5 + .5 * voice.gas) * level, (.6 + rev * 1.15 * climb) * pitch * .502) end -- an octave below: the burble
+		voice.eq.HighGain = c.eq[3] + voice.gas * 4 * c.open
+		if c.blower then set(voice, "motor", .07 * voice.gas * (.3 + rev) * level, .9 + rev * 2) end
+	end
 
-	if on and c.turbo or v.spec.boost then
+	if on and (c.turbo or v.spec.boost) then
 		local want = voice.gas * clamp((rev - .35) * 2.2, 0, 1)
 		voice.spool += (want - voice.spool) * (1 - math.exp(-(want > voice.spool and 2.5 or 7) * dt))
 		set(voice, "whine", .09 * voice.spool ^ 1.5 * level, (.8 + voice.spool * .9 + rev * .3))
@@ -335,12 +321,12 @@ local function update(dt, voice, mine, out, dist)
 		squeal = clamp((math.abs(vel:Dot(cf.RightVector)) / S - 2.5) / 5, 0, 1)
 	end
 	voice.sq += (squeal - voice.sq) * a
-	set(voice, "skid", .35 * voice.sq * far, (.85 + math.abs(vf) * .005))
+	set(voice, "skid", .35 * voice.sq * far, (.85 + math.abs(vf) * .005) * c.tyre)
 	local roll = clamp(speed / S / 14, 0, 1)
 	set(voice, "gravel", .75 * gravel * roll * far, .75 + speed / S * .012)
 	set(voice, "grass", 1.6 * grass * roll * far, .7 + speed / S * .008)
 	local rush = mine and clamp((speed / S - 9) / 45, 0, 1) or 0
-	set(voice, "wind", 1.5 * rush ^ 1.3 * (cabin and .35 + .65 * open or 1), .75 + rush * .55)
+	set(voice, "wind", 1.5 * c.body * rush ^ 1.3 * (cabin and .35 + .65 * open or 1), .75 + rush * .55)
 
 	local horn = car:GetAttribute("Horn") == true
 	set(voice, "horn", horn and 1.6 * far or 0, c.horn)
@@ -404,7 +390,7 @@ function Sound.update(dt, mine, out)
 			local rev = clamp(read(voice, "rpm") / v.spec.engine.redline, 0, 1.05)
 			muffle(voice.filter, false)
 			for name, p in voice.loops do if name ~= "load" and name ~= "horn" and p.IsPlaying then p.Volume = 0 p:Stop() end end
-			set(voice, "load", on and .4 * voice.c.volume * outside() or 0, (.5 + rev * 1.05) * voice.c.pitch)
+			set(voice, "load", on and .4 * voice.c.volume * outside() or 0, (.5 + rev * 1.05 * voice.c.climb) * voice.c.pitch)
 			set(voice, "horn", v.car:GetAttribute("Horn") and 1.6 * outside() or 0, voice.c.horn)
 			voice.lag, voice.gear = nil, nil
 		else

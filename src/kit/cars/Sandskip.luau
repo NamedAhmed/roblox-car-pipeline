@@ -5,5 +5,5 @@ return {
 	seats = 2,
 	trunk = { slots = 6 },
 	cabin = "race",
-	sound = { cylinders = 8, exhaust = 1 },
+	sound = { cylinders = 8, exhaust = .8, pitch = .92 },
 }
