@@ -1,7 +1,7 @@
 """python tools/turn.py NAME "shell command"   one Studio, many agents: waits for its turn, runs the command (bash), then hands Studio on.
 Put push + play + tests + stop of ONE test in one command. Keep it under 4 minutes."""
 import sys,os,time,subprocess,json
-L='~/.t3/projects/roblox/CarPipeline/.studio-turn'; me=sys.argv[1]; t0=time.time()
+L=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/.studio-turn'; me=sys.argv[1]; t0=time.time()
 while True:
     try: fd=os.open(L,os.O_CREAT|os.O_EXCL|os.O_WRONLY); os.write(fd,json.dumps(dict(who=me,at=time.time())).encode()); os.close(fd); break
     except FileExistsError:

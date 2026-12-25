@@ -59,8 +59,17 @@ return {{
 {c.get('sim','')}	camera = {{ distance = {max(5.6,1.38*(max(v['c'][1]+v['s'][1]/2 for v in body)-nose)/S):.1f}, height = {top/S+.75:.2f} }},
 }}
 '''); r,gg,b=c['paint']; snd=f'sound = "{c["sound"]}", ' if c.get('sound') else ''
-        rows.append(f'''	{{ id = "{Id}", spec = "{Id}", body = "{n}", parts = "Parts{Id}", style = "{c['style']}", {snd}paint = Color3.fromRGB({r}, {gg}, {b}) }},''')
-    open('src/kit/cars','w',newline='\n').write('-- Written by tools/kit_in.py: the cars made from scratch, in the order of the number keys.\nreturn {\n'+'\n'.join(rows)+'\n}\n'); print(len(rows),'rows')
+        f=f'src/kit/cars/{Id}.luau' # written once. After that it is yours to edit
+        if not os.path.exists(f): open(f,'w',newline='\n').write(f'''return {{
+	order = {ORDER.index(n)+1},
+	style = "{c['style']}",
+	paint = Color3.fromRGB({r}, {gg}, {b}),
+	seats = 2,
+	trunk = {{ slots = 4 }},
+	cabin = "sport",
+}}
+'''); rows.append(Id)
+    print('new car files:',', '.join(rows) or 'none')
 if __name__=='__main__':
     step,names=sys.argv[1],sys.argv[2:] or ORDER
     if step=='ground': # world/testground.luau into the open place

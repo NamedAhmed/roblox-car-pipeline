@@ -8,3 +8,5 @@ archive/place-*/
 archive/before-fury/
 *.pyc
 tools/studio_id.txt
+tools/creator_id.txt
+.studio-turn

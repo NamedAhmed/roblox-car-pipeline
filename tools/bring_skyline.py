@@ -3,7 +3,7 @@ import json,os,time
 from studio import Studio
 H=os.path.dirname(os.path.abspath(__file__)); A=H+'/../art/skyline/'; J=json.load(open(A+'parts.json'))['parts']; I={k:'rbxassetid://'+v['id'] for k,v in json.load(open(H+'/images.json')).items()}
 import shutil
-E='~/Downloads/RobloxExport/CarPipeline/'; os.makedirs(E,exist_ok=True); shutil.copy(A+'skyline.glb',E+'skyline.glb') # the owner's approved transfer folder
+E=os.path.expanduser('~/Downloads/RobloxExport/CarPipeline/'); os.makedirs(E,exist_ok=True); shutil.copy(A+'skyline.glb',E+'skyline.glb')
 s=Studio(); aid=s.upload(os.path.abspath(E+'skyline.glb'),'Model','cp_skyline'); print('model',aid)
 s.lua('for _,d in workspace:GetChildren() do if d.Name=="imp_skyline" or d.Name=="PackProbe" or d:IsA("MeshPart") then d:Destroy() end end')
 for _ in range(8):

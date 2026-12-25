@@ -1,5 +1,5 @@
 """Makes art/review.html: every car in tools/cars plus Basalt, with a rating form.  python tools/review.py
-Answers stay in the browser as they are typed. 'Copy my answers' gives text to paste to the agent, who saves it in notes."""
+Answers stay in the browser as they are typed. 'Copy my answers' gives text to paste into your notes."""
 import os,glob,json,base64,subprocess
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(R)
 names=['basalt']+sorted(os.path.basename(p)[:-3] for p in glob.glob('tools/cars/*.py') if not os.path.basename(p).startswith('_'))

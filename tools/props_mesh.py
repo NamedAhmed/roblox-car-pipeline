@@ -2,7 +2,7 @@
 Names: kind.whole is what stands there, kind.1 .. are the pieces, a trailing s means that piece stays in the ground. Models from polyhaven.com (CC0)."""
 import bpy,bmesh,json,math,os,random
 from mathutils import Vector as V,Matrix as M,Euler
-H=os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\\','/'); SRC=H+'/art/props/src/'; OUT='~/Downloads/RobloxExport/CarPipeline/props/'; S=3.57
+H=os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace('\\','/'); SRC=H+'/art/props/src/'; OUT=os.path.expanduser('~/Downloads/RobloxExport/CarPipeline/props/'); S=3.57
 os.makedirs(OUT,exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); rnd=random.Random(5); DONE=[]
 def tiled(n):
     m=bpy.data.materials.new(n); m.use_nodes=True; t=m.node_tree; b=t.nodes['Principled BSDF']; f={'wood':'rough_wood','brick':'red_brick_03'}.get(n,n)

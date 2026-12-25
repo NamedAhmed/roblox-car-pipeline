@@ -52,7 +52,7 @@ def tex(n):
 def up(n): subprocess.run([sys.executable,H+'/up_images.py',n+'_*'],check=True)
 def bring(n):
     from studio import Studio
-    C=CARS[n]; J=rd(n)['parts']; I={k:'rbxassetid://'+v['id'] for k,v in json.load(open(H+'/images.json')).items()}; E='~/Downloads/RobloxExport/CarPipeline/'; os.makedirs(E,exist_ok=True); shutil.copy(art(n)+n+'.glb',E+n+'.glb')
+    C=CARS[n]; J=rd(n)['parts']; I={k:'rbxassetid://'+v['id'] for k,v in json.load(open(H+'/images.json')).items()}; E=os.path.expanduser('~/Downloads/RobloxExport/CarPipeline/'); os.makedirs(E,exist_ok=True); shutil.copy(art(n)+n+'.glb',E+n+'.glb')
     s=Studio(); aid=s.upload(E+n+'.glb','Model','cp_'+n); print('model',aid); s.lua(f'local o=workspace:FindFirstChild("imp_{n}") if o then o:Destroy() end')
     for _ in range(8):
         r=s.call('insert_asset',assetId=aid,assetType='Model',assetName='imp_'+n,datamodel_type='Edit')

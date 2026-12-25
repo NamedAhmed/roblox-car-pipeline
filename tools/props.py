@@ -6,7 +6,7 @@ s=Studio()
 def lua(v): return '{'+','.join((f'["{k}"]=' if isinstance(v,dict) else '')+lua(x) for k,x in (v.items() if isinstance(v,dict) else enumerate(v)))+'}' if isinstance(v,(dict,list)) else json.dumps(v)
 s.lua('local o=workspace:FindFirstChild("imp_props") if o then o:Destroy() end')
 if 'place' not in sys.argv:
-    i=s.upload('~/Downloads/RobloxExport/CarPipeline/props/props.glb','Model','cp_props')
+    i=s.upload(os.path.expanduser('~/Downloads/RobloxExport/CarPipeline/props/props.glb'),'Model','cp_props')
     for _ in range(6):
         r=s.call('insert_asset',assetId=i,assetType='Model',assetName='imp_props',datamodel_type='Edit')
         if 'uccess' in r: break

@@ -1,6 +1,7 @@
-import json,subprocess,threading,queue,time,re,os
+import glob,json,subprocess,threading,queue,time,re,os
 HERE=os.path.dirname(os.path.abspath(__file__))
-EXE=r"~\AppData\Local\Roblox\Versions\version-f4c79f07a7ec40d0\StudioMCP.exe"
+EXE=max(glob.glob(os.path.expandvars(r'%LOCALAPPDATA%\Roblox\Versions\*\StudioMCP.exe')),key=os.path.getmtime,default='StudioMCP.exe') # comes with Roblox Studio
+CREATOR=os.environ.get('ROBLOX_USER_ID') or (open(HERE+'/creator_id.txt').read().strip() if os.path.exists(HERE+'/creator_id.txt') else '') # whose account uploads go to
 class Studio:
     def __init__(s):
         s.sid=open(HERE+'/studio_id.txt').read().strip(); s.n=1
@@ -28,7 +29,7 @@ class Studio:
         db=HERE+'/models.json'; D=json.load(open(db)) if os.path.exists(db) else {}
         h=hashlib.md5(open(path,'rb').read()).hexdigest()
         if D.get(name,{}).get('h')==h: return D[name]['id']
-        body=json.dumps({"request":{"assetType":kind,"displayName":name[:48],"description":"Car Pipeline asset","creationContext":{"creator":{"userId":"0"}}}})
+        body=json.dumps({"request":{"assetType":kind,"displayName":name[:48],"description":"Car Pipeline asset","creationContext":{"creator":{"userId":CREATOR}}}})
         r=s.call('open_cloud_invoke',method='POST',endpoint='/assets/v1/assets',body=body,files=[{"name":"fileContent","path":path}],scopes=["asset:read","asset:write"])
         m=re.search(r'"operationId":"([^"]+)"',r)
         if not m: raise RuntimeError(name+' '+r[:500])

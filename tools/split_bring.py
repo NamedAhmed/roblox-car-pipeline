@@ -33,7 +33,7 @@ data()
 if 'data' in sys.argv: sys.exit()
 from studio import Studio
 I={k:'rbxassetid://'+v['id'] for k,v in json.load(open(H+'/images.json')).items()}; pre=C['pre']
-E='~/Downloads/RobloxExport/CarPipeline/'; os.makedirs(E,exist_ok=True); f=E+n+'_parts.glb'; shutil.copy(A+n+'_parts.glb',f)
+E=os.path.expanduser('~/Downloads/RobloxExport/CarPipeline/'); os.makedirs(E,exist_ok=True); f=E+n+'_parts.glb'; shutil.copy(A+n+'_parts.glb',f)
 s=Studio(); aid=s.upload(f,'Model','cp_'+n+'_parts'); print('model',aid)
 s.lua(f'local o=workspace:FindFirstChild("imp_{n}") if o then o:Destroy() end')
 for _ in range(8):

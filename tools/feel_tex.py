@@ -4,7 +4,7 @@ import sys,os,json,hashlib,threading,functools,http.server,time
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 from scipy.ndimage import gaussian_filter as blur,map_coordinates as sample
-OUT='~/Downloads/RobloxExport/CarPipeline/feel/'; DB=os.path.dirname(os.path.abspath(__file__))+'/feel_images.json'
+OUT=os.path.expanduser('~/Downloads/RobloxExport/CarPipeline/feel/'); DB=os.path.dirname(os.path.abspath(__file__))+'/feel_images.json'
 R=np.random.default_rng(7)
 def norm(a): return (a-a.mean())/a.std()
 def fbm(shape,s,oct=4,gain=.55,rng=R): return norm(sum(norm(blur(rng.standard_normal(shape).astype(np.float32),[max(.6,q/2**o) for q in (s if hasattr(s,'__len__') else [s]*len(shape))],mode='wrap'))*gain**o for o in range(oct)))
