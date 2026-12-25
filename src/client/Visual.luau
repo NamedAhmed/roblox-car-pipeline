@@ -67,7 +67,7 @@ function Visual.add(car)
 		local key = d.joint and "Rig_" .. d.joint or "Open_" .. name
 		local h = { hub = hub, home = home, joint = d.joint ~= nil, axis = d.axis and d.axis.Unit, slide = d.slide and d.slide * k, open = math.rad(d.open or 0), speed = d.speed or 2.4, now = 0, want = car:GetAttribute(key) or 0 }
 		v.moving[name] = h
-		car:GetAttributeChangedSignal(key):Connect(function() h.want = car:GetAttribute(key) or 0 end)
+		car:GetAttributeChangedSignal(key):Connect(function() h.want = car:GetAttribute(key) or 0 v.redo = true end)
 	end
 	for name, h in v.moving do -- a door window hangs on its door
 		local on = look.moving[name].on
@@ -117,14 +117,17 @@ function Visual.add(car)
 	for _, fn in Visual.added do task.spawn(fn, v) end
 end
 -- Doors, boot, bonnet, windows: a mesh with the attribute Part = "DoorFL" hangs on that hub. The server says how far open: car attribute Open_DoorFL, 0 to 1.
-local function moveParts(dt, v)
+local function moveParts(dt, v) -- true while anything is still on its way
+	local busy = false
 	for name, h in v.moving do
 		local d = h.want - h.now
 		if d ~= 0 then
+			busy = true
 			h.now = math.abs(d) < .002 and h.want or h.now + (h.joint and d * (1 - math.exp(-18 * dt)) or math.clamp(d * (1 - math.exp(-9 * dt)), -h.speed * dt, h.speed * dt))
 			h.weld.C0 = h.home * (h.slide and CFrame.new(h.slide * h.now) or CFrame.fromAxisAngle(h.axis, h.open * h.now))
 		end
 	end
+	return busy
 end
 function Visual.remove(root)
 	local v = Visual.cars[root]
@@ -233,11 +236,11 @@ function Visual.update(dt, mine)
 		end
 		v.shown = shown
 		table.insert(parts, v.body) table.insert(frames, shown * v.offset)
-		moveParts(dt, v)
+		local busy = moveParts(dt, v)
 		local out = Sim.out[root]
 		local s = out and out.s
 		local spec = v.spec
-		local still = root.Anchored
+		local still = root.Anchored and not busy -- a parked car is not redrawn, unless a door or lid is moving
 		local st = v.stance -- { ride, camber, lift }, set by systems/Mods
 		local seen = far < 160 -- cabins are half the triangles and nobody can see in from further away
 		if v.seen ~= seen then v.seen = seen for _, p in v.inside do p.Transparency = seen and 0 or 1 end for _, p in v.bits do p.LocalTransparencyModifier = seen and 0 or 1 end end
