@@ -1,5 +1,7 @@
 # Car Pipeline
 
+[![tests](https://github.com/NamedAhmed/roblox-car-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/NamedAhmed/roblox-car-pipeline/actions/workflows/tests.yml)
+
 Drivable cars for Roblox that you describe in one small file. The kit does the physics, sound, interior, damage, customising, animation, dirt and controls.
 
 ![Ten cars on the test ground](docs/img/lineup.jpg)
