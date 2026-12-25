@@ -240,10 +240,10 @@ function People.start(a)
 	local gui = Instance.new("ScreenGui")
 	gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "PeopleTouch", false, true
 	local list = {}
-	for n, d in { { "Door", "F" }, { "Swap", "Seat" }, { "Lean", "Lean" }, { "Use", "Fire" } } do
+	for n, d in { { "Door", "Get in" }, { "Swap", "Seat" }, { "Lean", "Lean" }, { "Use", "Fire" } } do
 		local b = Instance.new("TextButton")
 		b.AnchorPoint, b.Position, b.Size = Vector2.new(1, 1), UDim2.new(1, n < 3 and -190 - n * 0 or -36, 1, n % 2 == 1 and -190 or -120), UDim2.fromOffset(60, 60)
-		b.BackgroundColor3, b.BackgroundTransparency, b.TextColor3, b.Text, b.TextSize, b.FontFace = Color3.new(), .62, Color3.fromRGB(245, 246, 247), d[2], 17, Font.fromName("BuilderSans", Enum.FontWeight.Bold)
+		b.BackgroundColor3, b.BackgroundTransparency, b.TextColor3, b.Text, b.TextSize, b.FontFace = Color3.new(), .62, Color3.fromRGB(245, 246, 247), d[2], 15, Font.fromName("BuilderSans", Enum.FontWeight.Bold)
 		local c = Instance.new("UICorner") c.CornerRadius, c.Parent = UDim.new(.5, 0), b
 		local bind = a.ctx:WaitForChild(d[1]):WaitForChild("Touch")
 		local held
@@ -406,6 +406,7 @@ function People.update(dt)
 		end
 		local touch = UIS.PreferredInput == Enum.PreferredInput.Touch
 		People.gui.Enabled = touch
+		People.touch.Door.Text = seated and "Get out" or People.near and (People.near:find("Push") and "Push" or People.near:find("Open") and "Open" or People.near:find("Close") and "Close") or "Get in"
 		People.touch.Door.Visible = seated or People.near ~= nil
 		People.touch.Swap.Visible = seated == true
 		People.touch.Lean.Visible = api.Hud.passenger == true

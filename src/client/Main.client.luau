@@ -59,6 +59,7 @@ RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, functi
 		api.current = v
 		Chase.reset()
 		jump(v == nil)
+		game:GetService("GuiService").TouchControlsEnabled = v == nil -- the walking stick lies on top of the steering buttons
 		Tuner.set(v and Sim.key(v.root))
 		if v then
 			local note = systems.People and systems.People.help() or HELP

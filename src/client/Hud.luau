@@ -41,11 +41,22 @@ do
 	a, b = hold("GearDown", true, false) button("-", -100, -224, 52, true, a, b)
 end
 function Hud.setContext(c) ctx = c end
+-- hints are written for the keyboard and said again for a controller. On a phone the buttons speak for themselves
+local PAD = { { "^F  ", "Y  " }, { "^Hold F  ", "Hold Y  " } }
+local DRIVE = "RT and LT drive   A handbrake   RS click camera   B customise   Y get out"
+local function words(t)
+	local now = UIS.PreferredInput
+	if now == Enum.PreferredInput.KeyboardAndMouse then return t end
+	if t:find("^WASD") then return now == Enum.PreferredInput.Gamepad and DRIVE or "" end
+	if t:find("^Right mouse") then return now == Enum.PreferredInput.Gamepad and "LT lean out   Y get out" or "" end
+	for _, w in PAD do t = t:gsub(w[1], now == Enum.PreferredInput.Gamepad and w[2] or "") end
+	return t
+end
 function Hud.update(v, out, near)
 	local driving = v ~= nil
 	local touch = UIS.PreferredInput == Enum.PreferredInput.Touch
 	pad.Visible = driving and touch and not Hud.quiet and not Hud.passenger
 	hint.Visible = Hud.note ~= nil or (not driving and near ~= nil)
-	hint.Text = Hud.note or near or ""
+	hint.Text = words(Hud.note or near or "")
 end
 return Hud
