@@ -7,7 +7,7 @@ local S -- studs in one metre
 local api
 local NR, clamp, random = NumberRange.new, math.clamp, math.random
 
--- loops: id, loop region in seconds. The first three are the sound the owner likes; their code below is unchanged.
+-- loops: id, loop region in seconds. The first three are tuned by ear, leave them alone.
 local LOOPS = {
 	hum = { 90128839222187 }, -- the second bank of cylinders, a little out of step with the first
 	idle = { 90128839222187 }, load = { 93634035970897 }, skid = { 124978127809544 },

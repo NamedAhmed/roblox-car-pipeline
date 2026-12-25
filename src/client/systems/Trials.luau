@@ -75,7 +75,7 @@ function Trials.start(a)
 	toast = label({ AnchorPoint = Vector2.new(.5, 0), Position = UDim2.new(.5, 0, 0, 20), Size = UDim2.new(1, -40, 0, 40), TextSize = 30, Text = "", Visible = false }, gui)
 	local edge = Instance.new("UIStroke") edge.Transparency, edge.Thickness, edge.Parent = .7, 1.5, toast
 	gui.Parent = a.me:WaitForChild("PlayerGui")
-	task.spawn(function() local spot = workspace:WaitForChild("World"):WaitForChild("Test"):WaitForChild("Board", 60) if spot then build(spot) end end)
+	task.spawn(function() local world = workspace:WaitForChild("World", 20) local test = world and world:WaitForChild("Test", 20) local spot = test and test:WaitForChild("Board", 60) if spot then build(spot) end end)
 end
 function Trials.enter(v)
 	table.clear(t)

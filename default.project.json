@@ -1,0 +1,19 @@
+{
+  "name": "car-pipeline",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "CarKit": { "$path": "src/kit" },
+      "Simulation": {
+        "$path": "src/sim/Simulation.luau",
+        "Client": { "$path": "src/sim/run/Client.server.luau" },
+        "Server": { "$path": "src/sim/run/Server.server.luau" }
+      }
+    },
+    "ServerScriptService": {
+      "Garage": { "$path": "src/server/Garage.server.luau" },
+      "CarSystems": { "$path": "src/server/systems" }
+    },
+    "StarterPlayer": { "StarterPlayerScripts": { "Cars": { "$path": "src/client" } } }
+  }
+}

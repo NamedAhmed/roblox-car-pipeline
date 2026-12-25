@@ -1,4 +1,4 @@
--- The rev counter cluster: boost, nitrous, revs, gear, speed, throttle and brake. Art and layout from the owner's street racer screen, driven by the real car.
+-- The rev counter cluster: boost, nitrous, revs, gear, speed, throttle and brake. Art and layout from an earlier street racer screen, driven by the real car.
 local UIS = game:GetService("UserInputService")
 local Gauges = {}
 local V2, clamp = Vector2.new, math.clamp

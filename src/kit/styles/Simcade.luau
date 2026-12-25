@@ -1,4 +1,4 @@
--- Forza Horizon feel: real weight and grip with hidden help. The handling the owner likes best, so change it only when he asks.
+-- Forza Horizon feel: real weight and grip with hidden help. The best liked handling. Do not change it in passing.
 return {
 	name = "Simcade", model = "Classic", behaviour = "Push",
 	set = {

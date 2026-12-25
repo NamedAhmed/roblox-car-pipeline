@@ -56,8 +56,19 @@ local systems = {}
 api.systems = systems
 local function call(what, ...) for name, m in systems do if m[what] then local ok, e = xpcall(m[what], debug.traceback, ...) if not ok and not m["bad" .. what] then m["bad" .. what] = true warn(("system %s.%s: %s"):format(name, what, e)) end end end end
 
-local spots = workspace:WaitForChild("World"):WaitForChild("Spots")
-for n, c in Config.cars do spawnCar(c, spots[tostring(n)].CFrame * CFrame.new(0, -spots[tostring(n)].Size.Y / 2, 0)) end
+-- A part named after the car's number in World.Spots says where it stands. Without a map they stand in a row on whatever is at the origin.
+local spots = workspace:FindFirstChild("World") and workspace.World:FindFirstChild("Spots")
+local function bay(n)
+	local spot = spots and spots:FindFirstChild(tostring(n))
+	if spot then return spot.CFrame * CFrame.new(0, -spot.Size.Y / 2, 0) end
+	local x = (n - (#Config.cars + 1) / 2) * 16
+	local floor = workspace:Raycast(Vector3.new(x, 200, 40), Vector3.yAxis * -500)
+	return CFrame.new(x, floor and floor.Position.Y or 0, 40)
+end
+local bodies = RS:WaitForChild("CarBodies", 10)
+for n, c in Config.cars do
+	if bodies and bodies:FindFirstChild(c.body) then spawnCar(c, bay(n)) else warn(c.id .. " has no body in ReplicatedStorage.CarBodies, so it was left out") end
+end
 
 -- people
 local function person(char)
@@ -83,8 +94,7 @@ local function backToBay(car)
 	local root = car.Root
 	for n, c in Config.cars do
 		if c.id == car.Name then
-			local spot = spots[tostring(n)]
-			root.CFrame = spot.CFrame * CFrame.new(0, Sim.specs[c.spec].cg * S + 1, 0)
+			root.CFrame = bay(n) * CFrame.new(0, Sim.specs[c.spec].cg * S + 1, 0)
 			root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
 			return
 		end

@@ -1,5 +1,5 @@
 -- Marks on the ground: Beams laid end to end, each bent along the path so curves have no corners. What a surface keeps is in Ground.luau.
--- Measured on the owner's PC: a Beam costs by its segments in view, 1200 of them .9 ms a frame. EditableMesh is switched off for this game,
+-- Measured on a desktop PC: a Beam costs by its segments in view, 1200 of them .9 ms a frame. EditableMesh is switched off for this game,
 -- and a Trail has one darkness along its whole length and at most 20 seconds of life. So: Beams, long where the path is straight, and a hard cap.
 local Ground = require(script.Parent:WaitForChild("Ground"))
 local Skids = { MOST = 240, LIFE = 50, FADE = 18 } -- pieces on the ground, seconds until gone, seconds of that spent fading
