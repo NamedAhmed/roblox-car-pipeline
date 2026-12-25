@@ -1,4 +1,4 @@
-﻿"""Review actual game GLBs. Run from CarPipeline with Python, numpy, Pillow and numba."""
+"""Review actual game GLBs. Run from CarPipeline with Python, numpy, Pillow and numba."""
 from pathlib import Path
 import sys, json, struct, shutil, re
 import numpy as np
@@ -66,6 +66,11 @@ def draw(p,f,n,uv,tex,col,buf,zbuf,eye,light,glass):
                 h=2*d*ny-eye[1]
                 spec=(.16+.84*(1-min(abs(d),1))**3)*(42*max(h,0)+95*np.exp(-((h-.32)/.085)**2))
                 gain=.64+.24*ny+.42*max(0,nx*.61+ny*.68+nz*.4)
+                rough=tex[v,u,3]/255
+                metal=tex[v,u,4]/255
+                if col[0]<0:
+                    spec*=(.65+metal)*(1.48-rough)
+                    gain*=1+metal*(.17*h-.04)
                 for l in range(3):
                     color=col[l] if col[0]>=0 else tex[v,u,l]
                     val=color*gain+spec*light
@@ -73,8 +78,8 @@ def draw(p,f,n,uv,tex,col,buf,zbuf,eye,light,glass):
 
 def render(m,tag):
     OUT.mkdir(exist_ok=True)
-    maps={at:np.array(Image.open(m.path(at,'C')).convert('RGB')) for at in {p['atlas'] for p in m.parts.values()} if at}
-    maps['']=np.zeros((1,1,3),np.uint8)
+    maps={at:np.dstack([np.array(Image.open(m.path(at,ch)).convert('RGB' if ch=='C' else 'L')) for ch in 'CRM']) for at in {p['atlas'] for p in m.parts.values()} if at}
+    maps['']=np.zeros((1,1,5),np.uint8)
     pts=np.vstack([a['POSITION'] for a,f in m.geo.values()])
     views=[]
     for vec in [(1,.46,1.2),(1,.51,-1.2),(1,.065,0)]:
@@ -91,7 +96,7 @@ def render(m,tag):
             a,f=m.geo[key];role=m.parts[key]['role']
             p=a['POSITION']@basis*scale+off
             col=dict(Paint=PAINT[m.n],Chrome=[155]*3,Glass=[26,38,44]).get(role,[-1]*3)
-            draw(p,f,a['NORMAL'],a.get('TEXCOORD_0',np.zeros((len(p),2),'f4')),maps[m.parts[key]['atlas']],np.array(col),buf,zb,eye,2.6 if role in ('Chrome','Glass','Paint') else .65,role=='Glass')
+            draw(p,f,a['NORMAL'],a.get('TEXCOORD_0',np.zeros((len(p),2),'f4')),maps[m.parts[key]['atlas']],np.array(col),buf,zb,eye,2.6 if role in ('Chrome','Glass','Paint') else .65,role=='Glass' and m.n not in ('basalt','cinder','farside','mirage','pudding','vigil'))
         views.append(buf)
     img=Image.fromarray(np.hstack(views)).resize((2160,412),Image.Resampling.LANCZOS)
     img.save(OUT/f'{m.n}_{tag}.png')

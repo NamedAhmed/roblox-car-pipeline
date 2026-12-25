@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1, 25 December 2026
+
+Added
+- Basalt, Cinder, Vigil and Pudding have a boot that opens
+
+Changed
+- All ten cars: open corners and gaps closed, more detail at the back, cleaner textures. No extra triangles
+
+Fixed
+- A boot or door on a parked car did not move on screen until the car did
+
 ## 0.2.0, 25 December 2026
 
 Added

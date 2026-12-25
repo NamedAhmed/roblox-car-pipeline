@@ -34,7 +34,7 @@ Measured on a desktop with 15 cars on the test ground, at the highest graphics l
 
 ## Next
 
-1. Boot lids and hollow cabins for the sealed bodies, so you can look in from outside
+1. Hollow cabins for the sealed bodies, so you can look in from outside
 2. Simple far versions of each car for busy streets
 3. A saved garage
 4. Traffic

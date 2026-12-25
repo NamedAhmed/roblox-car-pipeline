@@ -22,7 +22,7 @@ def inspect(n,expr):
             q=p[f[ix]].reshape(-1,3)
             (x,y,z),(X,Y,Z)=q.min(0),q.max(0)
             if eval(expr): print(k[len(n)+1:],i,len(ix),*np.round([[x,y,z],[X,Y,Z]],3))
-if __name__=='__main__':inspect(*sys.argv[1:])
+
 
 # Only fixed trim may occlude other fixed trim. Require substantial cover
 # at the corners and interior in every direction before removing a triangle.
@@ -231,6 +231,14 @@ def pack(m):
     dest=np.zeros((2048,2048,5),np.uint8)
     for at in ('body','wheel'):
         source=np.dstack([np.array(Image.open(m.path(at,ch)).convert('RGB' if ch=='C' else 'L')) for ch in 'CRM'])
+        # Reduce aliasing in dense spoke and tread charts at the new scale.
+        # Restore local contrast on baked panels without lifting the paint.
+        if at=='wheel':
+            source=cv2.GaussianBlur(source,(3,3),.57)
+        else:
+            rgb=source[:,:,:3].copy()
+            blur=cv2.GaussianBlur(rgb,(7,7),1.35)
+            source[:,:,:3]=cv2.addWeighted(rgb,1.30,blur,-.30,0)
         for i,(k,idx,lo,span,weight,src) in enumerate(charts):
             if src!=at:continue
             x,y=xy[i];w,h=sizes[i];scale=low*weight
@@ -321,7 +329,7 @@ def run(n):
     if delta>0:
         keys,score=savings(m)
         trim(m,keys,score,delta)
-        simplify(m,count()-before)
+        simplify(m,count()-before+(3 if n=="sandskip" else 0))
     compact(m)
     assert count()<=before
     print('final',count(),flush=True)
@@ -407,6 +415,16 @@ def cinder(m):
     shell(m,[(1.59,.58,.59,.744,.773),(2.35,.58,.58,.744,.775),(2.4,.56,.56,.75,.77)],2,'Trim_Boot_0')
     panel(m,[[(.572,y,.723),(.61,y,.88)] for y in (1.59,2.388)],0,pair=True)
     panel(m,[[(x,y,.776) for y in (1.61,2.376)] for x in (.505,.537)],9,'Trim_Boot_0',True)
+    # The importer puts the pivot at the highest load point. Tie that pivot
+    # to the rear bulkhead and triangulate the moving carrier down to its base.
+    for name,points in [('Trim_x_0',[(1.50,.92),(1.545,1.09),(1.59,1.207)]),
+                        ('Trim_Boot_0',[(1.59,1.207),(1.608,.93),(1.69,.767)])]:
+        panel(m,[[(x,y,z) for x in (.477,.518)] for y,z in points],1,name,True)
+        panel(m,[[(.50,y+d,z) for d in (-.018,.018)] for y,z in points],9,name,True)
+    panel(m,[[(x,y,z) for x in (-.544,.544)] for y,z in [(1.579,1.191),(1.610,1.20),(1.592,1.221),(1.579,1.191)]],2)
+    # Recessed reinforcement and stamped diagonal beads on the underside.
+    panel(m,[[(x,y,.742) for x in (-.494,.494)] for y in (1.65,2.33)],1,'Trim_Boot_0')
+    panel(m,[[(x+d,y,.738) for d in (-.029,.029)] for x,y in [(.47,1.66),(-.47,2.32)]],2,'Trim_Boot_0',True)
     # Twin folded steel corner guards frame the rear plate.
     for x in (-.747,.745):
         panel(m,[[(x+d,2.48-.15*x*x,z) for d in (-.023,.023)] for z in (.634,.889)],2)
@@ -448,6 +466,11 @@ def mirage(m):
              [(.833,-.927,.13),(.806,-.32,.125),(.82,.20,.124),(.853,.776,.132)]],0,pair=True)
 
 def sandskip(m):
+    # The original export has three repeated triangles on its fenders.
+    for k,(a,f) in m.geo.items():
+        if '_Trim_Plate' in k:
+            ids=np.unique(np.sort(f,axis=1),axis=0,return_index=True)[1]
+            m.geo[k]=a,f[np.sort(ids)]
     # Folded stays between the space frame and the inner return of the rear wing.
     panel(m,[[(.58,.70,.64),(.58,.87,.86),(.61,1.26,1.08),(.61,1.72,1.10),(.61,2.2,1.03),(.57,2.48,.86)],
              [(.745,.71,.78),(.747,.87,1.105),(.735,1.26,1.30),(.727,1.72,1.33),(.724,2.20,1.212),(.69,2.48,1.09)]],1,pair=True)
@@ -493,3 +516,12 @@ def brasswick(m):
     # Tie the two fishtail outlets to the tail frame.
     panel(m,[[(.162,2.70,.692),(.33,2.824,.464)],[(.167,2.73,.70),(.357,2.848,.465)]],9,pair=True)
 
+
+if __name__=='__main__':
+    # Regenerate from the original export, never from a repacked sheet.
+    if len(sys.argv)<2:sys.exit("Pass a car name or 'all'")
+    for n in CARS if sys.argv[1]=='all' else sys.argv[1:]:
+        assert n in CARS
+        original=Model(n)
+        render(original,'before')
+        run(n)

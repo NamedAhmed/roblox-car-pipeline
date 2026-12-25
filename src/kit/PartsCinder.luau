@@ -9,6 +9,7 @@ return {
 	seat = V(-1.285, 0.571, 0.464),
 	mate = V(1.285, 0.571, 0.464),
 	moving = {
+		Boot = { pivot = V(0, 4.308, 5.612), axis = V(-1, 0, 0), open = 62, speed = 1.4 },
 		Bonnet = { pivot = V(0, 4.67, -2.762), axis = V(1, 0, 0), open = 52, speed = 1.2 },
 		DoorFL = { pivot = V(-3.149, 2.236, -2.72), axis = V(0, -1, 0), open = 62, speed = 2 },
 		DoorFR = { pivot = V(3.123, 2.229, -2.689), axis = V(0, 1, 0), open = 62, speed = 2 },
@@ -20,6 +21,7 @@ return {
 		WindowRR = { pivot = V(2.413, 3.746, 2.106), slide = V(0.338, -0.839, 0), speed = 0.5, on = "DoorRR" },
 	},
 	box = {
+		Boot = { V(0, 3.496, 7.183), V(4.21, 1.72, 3.14) },
 		Bonnet = { V(-0.006, 3.856, -5.592), V(4.69, 1.73, 5.66) },
 		BumperF = { V(-0.006, 2.589, -7.931), V(5.9, 3.99, 3.31) },
 		BumperR = { V(-0.001, 1.785, 9.064), V(6.06, 0.35, 0.67) },
