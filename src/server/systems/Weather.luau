@@ -41,7 +41,7 @@ function Weather.step(dt)
 		if not root then continue end
 		local l = levels[car]
 		if not l then l = { Dirt = 0, Mud = 0, Snow = 0 } levels[car] = l end
-		for k in l do if car:GetAttribute(k) == nil and l[k] > .02 then l[k] = 0 end end -- somebody washed it
+		for k in l do local a = car:GetAttribute(k) or 0 if math.abs(a - l[k]) > .025 then l[k] = a end end -- somebody washed it, or a script made it dirty
 		local speed = root.AssemblyLinearVelocity.Magnitude / Config.S / 16.7
 		local g, washed = nil, false
 		if speed > .05 then
