@@ -4,8 +4,9 @@ local RS, Physics, Players, Debris = game:GetService("ReplicatedStorage"), game:
 local Harm = require(RS:WaitForChild("CarKit"):WaitForChild("Harm"))
 local Damage = {}
 local V, clamp = Vector3.new, math.clamp
-local PER = .55 -- strength for each m/s of speed lost at once, bounce included: a 50 km/h crash is about 10
-local FEEL, LEAST = 1, 1.6 -- m/s lost in one step before it counts as a crash, and the weakest strength that leaves a mark
+local Rules = require(RS.CarKit:WaitForChild("Rules"))
+local PER = .85 * Rules.damage -- strength for each m/s of speed lost at once, bounce included: a 50 km/h crash is about 15
+local FEEL, LEAST = .55, .6 -- m/s lost in one step before it counts as a crash, and the weakest strength that leaves a mark
 local WINDOW = .1 -- one crash takes several steps: add them up this long, then count it once
 local DENTS, HOLES, LOOSE = 24, 24, 24 -- most of each we keep
 local S, api, pile
@@ -101,7 +102,7 @@ local function crash(car, m, p, d, s, w, h, spots)
 	for name, b in m.parts do
 		local gap = 1e3
 		for _, q in spots do gap = math.min(gap, Harm.gap(q, b)) end
-		local f = s * clamp(1 - gap / reach, 0, 1) * (s < 3 and .35 or 1) + (b.rule.shock or 0) * math.max(0, s - 14) * .6
+		local f = s * clamp(1 - gap / reach, 0, 1) * (s < 1.5 and .6 or 1) + (b.rule.shock or 0) * math.max(0, s - 14) * .6
 		if f > 0 then harm(car, m, name, b, f, p.X) end
 	end
 	local e = m.parts.Engine
@@ -168,7 +169,7 @@ local function sense(car, dt)
 		local s = (v - m.start).Magnitude / S * PER
 		local c = m.at
 		m.start = nil
-		if c.floor then s -= 6 elseif not c.high then s *= .5 end -- landings and kerbs
+		if c.floor then s -= 9 elseif not c.high then s *= .5 end -- landings and kerbs
 		crash(car, m, c.p, c.d, s, c.w, c.h, c.spots)
 		return
 	end

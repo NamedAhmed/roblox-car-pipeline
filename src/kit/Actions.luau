@@ -11,7 +11,8 @@ return {
 	{ "Boost", BOOL, keys = { K.LeftShift, K.ButtonX }, touch = true },
 	{ "GearUp", BOOL, keys = { K.E, K.ButtonR1 }, touch = true },
 	{ "GearDown", BOOL, keys = { K.Q, K.ButtonL1 }, touch = true },
-	{ "Reset", BOOL, keys = { K.R, K.DPadUp }, touch = true },
+	{ "Reset", BOOL, keys = { K.R, K.DPadUp }, touch = true }, -- special vehicles: between driving and working. With Rules.flip = "key" also: back on its wheels
+	{ "Tool", BOOL, keys = { K.MouseLeftButton, K.ButtonX }, touch = true }, -- special vehicles: fire, dig, grab
 	{ "Door", BOOL, keys = { K.F, K.ButtonY }, touch = true },
 	{ "Camera", BOOL, keys = { K.C, K.ButtonR3 }, touch = true },
 	{ "Tune", BOOL, keys = { K.P } },

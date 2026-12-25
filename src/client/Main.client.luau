@@ -47,7 +47,7 @@ local function mine()
 	local root = seat and seat.Parent and seat.Parent:FindFirstChild("Root")
 	return root and Visual.cars[root]
 end
-local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   M customise   N style   R flip   F get out"
+local HELP = "WASD drive   Space handbrake   Mouse look, scroll to zoom   C camera   M customise   N style   F get out"
 RunService:BindToRenderStep("Cars", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	dt = math.min(dt, .1)
 	local v = mine()

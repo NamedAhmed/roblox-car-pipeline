@@ -4,7 +4,7 @@
 -- style.perKg (times the car's weight), then car.styles[name] (this car's own touch-ups for that style).
 local Build = {}
 local function copy(t) local o = {} for k, v in t do o[k] = type(v) == "table" and copy(v) or v end return o end
-local function lay(t, n) for k, v in n do if type(v) == "table" and type(t[k]) == "table" and #v == 0 then lay(t[k], v) else t[k] = type(v) == "table" and copy(v) or v end end end
+local function lay(t, n) for k, v in type(n) == "table" and n or {} do if type(v) == "table" and type(t[k]) == "table" and #v == 0 then lay(t[k], v) else t[k] = type(v) == "table" and copy(v) or v end end return t end
 local function times(t, n, by)
 	for k, v in n do
 		if type(v) == "table" then t[k] = t[k] or {} times(t[k], v, by)
@@ -15,8 +15,15 @@ end
 Build.copy = copy
 
 -- needed: name, mass, wheels { radius, base }, engine { redline, curve }, gears { ratio, final }, drive (0 rear, 1 front, between = all). The rest has a sensible size.
-function Build.car(row)
+-- by: makes the whole car bigger or smaller, 1.05 = five percent longer, wider and taller (weight stays)
+function Build.car(row, by)
 	local c = copy(row)
+	if by and by ~= 1 then
+		c.cg = (c.cg or .48) * by
+		c.wheels.radius *= by c.wheels.base *= by
+		if c.wheels.track then for n in c.wheels.track do c.wheels.track[n] *= by end end
+		if c.camera then for k in c.camera do c.camera[k] *= by end end
+	end
 	local function fill(key, t) local own = c[key] c[key] = t if own then lay(t, own) end return t end
 	local m, k = c.mass, c.mass / 1450 -- the numbers below are the coupe's
 	c.cg = c.cg or .48
@@ -34,6 +41,7 @@ function Build.car(row)
 	local f, r = m * W.front / 384, m * (1 - W.front) / 341 -- load on each axle next to the coupe's, halved
 	fill("susp", { spring = { 12000 * f, 13500 * r }, bump = 2600 * k, rebound = 3600 * k, bar = { 8000 * k, 6000 * k }, travel = .11, droop = .12, stop = 160000 * k })
 	fill("aero", { drag = .52, down = .35 })
+	if c.tracks then c.tracks = lay({ turn = 1.1, bite = 6 }, c.tracks) end
 	fill("camera", { distance = 2.5 * W.base, height = 1.6 + c.cg })
 	return c
 end

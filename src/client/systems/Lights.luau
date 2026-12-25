@@ -69,7 +69,7 @@ function Lights.add(v)
 	c.head = head or { x = w * .72, y = lo.Y + h * .45, z = lo.Z, h = .4 }
 	c.back = hi.Z
 	local rows = {}
-	for _, l in v.look.cabin and v.look.cabin.lamps or {} do rows[l[1]] = { l[2] * k, l[3] * k, l[4] } end
+	for _, l in v.look.spots and v.look.spots.lamps or {} do rows[l[1]] = { l[2] * k, l[3] * k, l[4] } end
 	rows.turnF = rows.turnF or { Vector3.new(w * .85, c.head.y - c.head.h * .5 - .15, c.head.z), Vector2.new(.4, .13), -Vector3.zAxis }
 	rows.turnR = rows.turnR or { Vector3.new(w * .8, lo.Y + h * .5, hi.Z), Vector2.new(.3, .2), Vector3.zAxis }
 	rows.rev = rows.rev or { Vector3.new(w * .6, lo.Y + h * .42, hi.Z), Vector2.new(.25, .13), Vector3.zAxis }

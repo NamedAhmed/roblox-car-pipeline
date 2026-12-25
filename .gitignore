@@ -7,3 +7,4 @@ tools/bin/
 archive/place-*/
 archive/before-fury/
 *.pyc
+tools/studio_id.txt

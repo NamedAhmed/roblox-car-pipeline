@@ -18,6 +18,7 @@ if __name__=='__main__':
         k,_,v=c.partition('=')
         if k=='start': # Studio's own play command can hang for good, the test service does not
             s.limit=20; live=lambda dm: s.lua('return game:IsLoaded() and "up" or "up"',dm).strip()=='up'
+            s.lua('game:GetService("ScriptDebuggerService"):SetExceptionBreakMode(Enum.DebugBreakModeType.Never)','Edit') # else one error freezes the whole game without a word
             s.lua('task.spawn(function() game:GetService("StudioTestService"):ExecutePlayModeAsync("t") end)','Edit'); ok=False
             for _ in range(30):
                 time.sleep(2)

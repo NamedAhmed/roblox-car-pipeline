@@ -13,7 +13,7 @@ local function measure(look, k)
 	m:ScaleTo(k)
 	local home = CFrame.new(0, 2000, 0)
 	m:PivotTo(home)
-	local all, solid, names, long, wide = {}, {}, {}, 0, 0
+	local all, solid, names, long, wide, nose = {}, {}, {}, 0, 0, 0
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanQuery, p.Anchored, p.CanCollide, p.CanTouch = true, true, false, false
@@ -21,7 +21,7 @@ local function measure(look, k)
 			if p.Name ~= "Glass" then table.insert(solid, p) end
 			local on = p:GetAttribute("Part")
 			if on then names[on] = true end
-			long = math.max(long, p.Position.Z + p.Size.Z / 2)
+			long, nose = math.max(long, p.Position.Z + p.Size.Z / 2), math.min(nose, p.Position.Z - p.Size.Z / 2)
 			if p.Name:find("^Wheel_R") then wide = math.max(wide, math.abs(p.Position.X) + p.Size.X / 2) end
 		end
 	end
@@ -33,7 +33,7 @@ local function measure(look, k)
 		local hit = workspace:Raycast(home * V(x, from, z), V(0, -from - 1, 0), q)
 		return hit and hit.Position.Y - 2000
 	end
-	return { long = long, wide = wide, names = names, up = function(x, z) return drop(all, x, 14, z) end, flat = function(x, z) return drop(solid, x, 14, z) end, down = function(x, z, from) return drop(solid, x, from, z) end, done = function() m:Destroy() end }
+	return { nose = nose, long = long, wide = wide, names = names, up = function(x, z) return drop(all, x, 14, z) end, flat = function(x, z) return drop(solid, x, 14, z) end, down = function(x, z, from) return drop(solid, x, from, z) end, done = function() m:Destroy() end }
 end
 
 local cache = {}
@@ -42,7 +42,7 @@ function Seats.list(look, spec)
 	local k, shift = Config.fit(spec, look)
 	local ok, m = pcall(measure, look, k)
 	local half = (spec.wheels.track[1] / 2) * S
-	if not ok then m = { long = -look.rear * k + .8 * S, wide = 0, names = {}, up = function() end, flat = function() end, down = function() end, done = function() end } end
+	if not ok then m = { nose = -look.front * k - .8 * S, long = -look.rear * k + .8 * S, wide = 0, names = {}, up = function() end, flat = function() end, down = function() end, done = function() end } end
 	local wide = math.max(m.wide, half + .1 * S)
 	local front, back = -look.front * k, -look.rear * k -- axles
 	local names = m.names
@@ -117,8 +117,9 @@ function Seats.list(look, spec)
 		table.insert(list, s)
 	end
 	m.done()
+	local t = look.trunk
 	-- kept behind __index so that a loop over the list only meets seats
-	setmetatable(list, { __index = { wide = wide, roof = roof + shift.Y, long = m.long + shift.Z, names = names, boot = V(0, 0, m.long + .8) + shift } })
+	setmetatable(list, { __index = { wide = wide, roof = roof + shift.Y, long = m.long + shift.Z, names = names, trunk = t and { lid = t.lid, slots = t.slots, label = t.label, at = (typeof(t.at) == "Vector3" and t.at * k or V(0, 0, t.at == "front" and m.nose - .8 or m.long + .8)) + shift } } })
 	cache[look.id] = list
 	return list
 end
@@ -150,6 +151,13 @@ function Seats.mend(folder)
 end
 -- What F does for somebody on foot: the car, and a seat name or "Boot". Server and client ask the same question.
 local REACH, BOOT, SLOW = 9, 6, 6 * S -- studs from a door, studs from the boot, fastest car you can climb into
+function Seats.tipped(car) return car.PrimaryPart ~= nil and car.PrimaryPart.CFrame.UpVector.Y < .45 end
+-- how far somebody stands from the body of a tipped car, nil when out of reach
+function Seats.push(car, list, from)
+	local at = car.PrimaryPart.CFrame:PointToObjectSpace(from)
+	local d = V(math.max(0, math.abs(at.X) - list.wide), math.max(0, math.abs(at.Y) - 3), math.max(0, math.abs(at.Z) - list.long)).Magnitude
+	return d < 6 and d or nil
+end
 function Seats.choose(folder, specs, from)
 	local best, car, what = REACH, nil, nil
 	for _, c in folder:GetChildren() do
@@ -158,15 +166,19 @@ function Seats.choose(folder, specs, from)
 		local look = Config.byId[c:GetAttribute("Look")]
 		local at = root.CFrame:PointToObjectSpace(from)
 		local list = Seats.list(look, specs[look.spec])
-		local flip = root.CFrame.UpVector.Y < .3
+		if Seats.tipped(c) then -- on its side or roof: nobody gets in, somebody has to push
+			local d = Seats.push(c, list, from)
+			if d and d < best then best, car, what = d, c, "Push" end
+			continue
+		end
 		local function try(point, name, reach)
-			local d = flip and (at - point).Magnitude * .8 or V(at.X - point.X, 0, at.Z - point.Z).Magnitude
+			local d = V(at.X - point.X, 0, at.Z - point.Z).Magnitude
 			if d < best and d < reach then best, car, what = d, c, name end
 		end
-		for _, s in list do if (s.door or not list.names.Boot) and Seats.free(c, s.name) then try(s.reach, s.name, REACH) end end
-		if list.names.Boot and not c:GetAttribute("Broken_Boot") then try(list.boot, "Boot", BOOT) end
+		for _, s in list do if (s.door or s.kind == "drive" or not list.trunk) and Seats.free(c, s.name) then try(s.reach, s.name, REACH) end end
+		if list.trunk then try(list.trunk.at, "Boot", BOOT) end
 	end
-	if car and what ~= "Boot" and Seats.free(car, "DriverSeat") then what = "DriverSeat" end -- an empty wheel comes first, whichever door you are at. V changes seat
+	if car and what ~= "Boot" and what ~= "Push" and Seats.free(car, "DriverSeat") then what = "DriverSeat" end -- an empty wheel comes first, whichever door you are at. V changes seat
 	return car, what
 end
 return Seats

@@ -75,7 +75,7 @@ function Cabin.enter(v)
 		done[name] = true
 		if Acts[name] and Cabin.has(v, name) and not (set and set >= #(Acts[name].states or {})) then table.insert(spots, { name = name, at = v.offset * at, set = set }) end
 	end
-	for _, s in v.look.cabin and v.look.cabin.switches or {} do put(s[1], s[2] * k, s.set) end
+	for _, s in v.look.spots and v.look.spots.switches or {} do put(s[1], s[2] * k, s.set) end
 	-- no spot given: spread the rest along the dash, measured from the driver's eye. Windows go on their door
 	local eye = (v.look.eye or v.look.seat + Vector3.new(0, 3.05, -.2)) * k
 	local rest = {}

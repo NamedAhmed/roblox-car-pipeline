@@ -4,6 +4,7 @@
 local Players, RunService, RS = game:GetService("Players"), game:GetService("RunService"), game:GetService("ReplicatedStorage")
 local Kit = RS:WaitForChild("CarKit")
 local Build, Config = require(Kit:WaitForChild("Build")) :: any, require(Kit:WaitForChild("Config")) :: any
+local Rules = require(Kit:WaitForChild("Rules")) :: any
 local Smash = require(Kit:WaitForChild("Smash")) :: any -- cars against breakable things
 local S = Config.S
 local Sim = { out = {}, specs = {}, styles = {}, actions = require(Kit:WaitForChild("Actions")) :: any }
@@ -29,7 +30,7 @@ table.sort(Sim.order)
 Sim.first = {} -- the style each car starts in: Config row `style`, else Simcade
 for _, c in Config.cars do
 	if not Sim.specs[c.spec] then
-		local car = Build.car(require(Kit.vehicles:WaitForChild(c.spec)))
+		local car = Build.car(c.facts or require(Kit.vehicles:WaitForChild(c.spec)), c.scale)
 		for name, st in Sim.styles do Sim.specs[c.spec .. "/" .. name] = Build.spec(car, st.row) end
 		Sim.first[c.spec] = Sim.styles[c.style] and c.style or "Simcade"
 		Sim.specs[c.spec] = Sim.specs[c.spec .. "/" .. Sim.first[c.spec]]
@@ -106,10 +107,24 @@ local ray = RaycastParams.new()
 ray.CollisionGroup = "WheelRay" -- sees the world, not cars or people
 ray.IgnoreWater = true
 local wetTag = "Wet"
+local mixed = {} :: any -- a surface under a sky, worked out once
+local function under(surf, sky: string)
+	local t = mixed[sky]
+	if not t then t = {} mixed[sky] = t end
+	if not t[surf] then
+		local w, o = Config.weather[sky], table.clone(surf)
+		o.grip *= w.grip o.drag *= w.drag
+		if o.name == "road" then o.name = w.road end
+		t[surf] = o
+	end
+	return t[surf]
+end
 local function cast(o: Vector3, d: Vector3, len: number)
 	local hit = workspace:Raycast(o * S, d * (len * S), ray)
 	if not hit then return end
-	return hit.Distance / S, hit.Normal, hit.Instance:HasTag(wetTag) and Config.wet or Config.surfaces[hit.Material] or Config.road
+	local surf = hit.Instance:HasTag(wetTag) and Config.wet or Config.surfaces[hit.Material] or Config.road
+	local sky = workspace:GetAttribute("Weather")
+	return hit.Distance / S, hit.Normal, sky and Config.weather[sky] and under(surf, sky) or surf
 end
 
 local function num(v: any, lo: number, hi: number): number
@@ -180,6 +195,7 @@ local function stepCar(car: Model, root: BasePart, dt: number, others)
 	else
 		pedals, bits = IDLE, 1 -- parked: handbrake on
 	end
+	if root:GetAttribute("Work") then pedals, bits = IDLE, 1 end -- the sticks move the arm now, see kit/Rigs
 	-- a parked car that has settled costs nothing until somebody comes close
 	if not player and not root:GetAttribute("bot") then
 		local quiet = root:GetAttribute("quiet") or 0
@@ -207,7 +223,7 @@ local function stepCar(car: Model, root: BasePart, dt: number, others)
 	end
 
 	local cf = root.CFrame
-	local held = bit32.btest(bits, 32)
+	local held = Rules.flip == "key" and bit32.btest(bits, 32)
 	if held and not root:GetAttribute("resetWas") then
 		local f = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
 		f = f.Magnitude > .1 and f.Unit or Vector3.new(0, 0, -1)
@@ -228,10 +244,15 @@ local function stepCar(car: Model, root: BasePart, dt: number, others)
 	local dv, dw = style.model.step(spec, style.hooks, s, {
 		right = cf.RightVector, up = cf.UpVector, look = cf.LookVector, pos = cf.Position / S, vel = (v + w:Cross(arm)) / S, ang = w,
 	}, {
-		throttle = pedals.X, brake = pedals.Y, steer = pedals.Z,
+		throttle = pedals.X, brake = pedals.Y, steer = spec.tracks and 0 or pedals.Z,
 		hand = bit32.btest(bits, 1), boost = bit32.btest(bits, 2), up = bit32.btest(bits, 4), down = bit32.btest(bits, 8), analog = bit32.btest(bits, 16),
 	}, cast, dt, out)
 	out.s = s
+	if spec.tracks and cf.UpVector.Y > .3 then -- tracks turn by driving their two sides at different speeds, standing still too
+		local back = s.gear < 0 and -1 or 1
+		local turn = -pedals.Z * back * spec.tracks.turn - w:Dot(up)
+		dw += cf.UpVector * math.clamp(turn, -1, 1) * math.min(1, spec.tracks.bite * dt)
+	end
 	-- the car models have their own gravity, so hand back what Roblox is about to add
 	root.AssemblyAngularVelocity = w + dw
 	root.AssemblyLinearVelocity = v + dv * S - dw:Cross(arm) + up * (workspace.Gravity * dt)

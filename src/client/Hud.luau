@@ -1,4 +1,4 @@
--- Speed, gear, revs, boost, a door prompt and touch controls. Nothing else.
+-- The door prompt and the touch controls. The dials are in systems/Gauges.
 local Hud = {}
 local Players, UIS = game:GetService("Players"), game:GetService("UserInputService")
 local me = Players.LocalPlayer
@@ -13,19 +13,6 @@ local function text(props, parent)
 	make("UIStroke", { Color = Color3.new(0, 0, 0), Transparency = .78, Thickness = 1.5 }, t)
 	return t
 end
-local dash = make("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -36, 1, -32), Size = UDim2.fromOffset(230, 110), BackgroundTransparency = 1, Visible = false }, gui)
-local scale = make("UIScale", {}, dash)
-local speed = text({ Size = UDim2.fromOffset(160, 70), Position = UDim2.fromOffset(0, 6), TextSize = 76, Text = "0" }, dash)
-text({ Size = UDim2.fromOffset(60, 20), Position = UDim2.fromOffset(170, 52), TextSize = 17, Text = "km/h", TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = .25 }, dash)
-local gear = text({ Size = UDim2.fromOffset(60, 34), Position = UDim2.fromOffset(170, 18), TextSize = 32, Text = "1", TextXAlignment = Enum.TextXAlignment.Left }, dash)
-local function bar(y, h, colour)
-	local back = make("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = .6, BorderSizePixel = 0 }, dash)
-	local fill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = colour, BorderSizePixel = 0 }, back)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, back) make("UICorner", { CornerRadius = UDim.new(1, 0) }, fill)
-	return back, fill
-end
-local _, revs = bar(84, 6, WHITE)
-local boostBack, boost = bar(98, 6, Color3.fromRGB(255, 176, 32))
 local hint = text({ AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -48), Size = UDim2.fromOffset(700, 30), TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, Text = "", Visible = false }, gui)
 gui.Parent = me:WaitForChild("PlayerGui")
 
@@ -57,20 +44,8 @@ function Hud.setContext(c) ctx = c end
 function Hud.update(v, out, near)
 	local driving = v ~= nil
 	local touch = UIS.PreferredInput == Enum.PreferredInput.Touch
-	dash.Visible = driving and not (Hud.quiet and touch) -- quiet: the customising panel is open and needs the room
 	pad.Visible = driving and touch and not Hud.quiet and not Hud.passenger
-	dash.AnchorPoint, dash.Position = touch and Vector2.new(.5, 0) or Vector2.new(1, 1), touch and UDim2.new(.5, 0, 0, 14) or UDim2.new(1, -36, 1, -32)
-	scale.Scale = touch and .7 or 1
 	hint.Visible = Hud.note ~= nil or (not driving and near ~= nil)
 	hint.Text = Hud.note or near or ""
-	if not (driving and out and out.s) then return end
-	local s, spec = out.s, v.spec
-	speed.Text = tostring(math.floor(math.abs(out.vf) * 3.6 + .5))
-	gear.Text = s.gear < 0 and "R" or tostring(math.floor(s.gear))
-	local r = math.clamp(s.rpm / spec.engine.redline, 0, 1)
-	revs.Size = UDim2.fromScale(r, 1)
-	revs.BackgroundColor3 = r > .93 and Color3.fromRGB(255, 70, 52) or WHITE
-	boostBack.Visible = spec.boost ~= nil
-	if spec.boost then boost.Size = UDim2.fromScale(s.boost, 1) end
 end
 return Hud

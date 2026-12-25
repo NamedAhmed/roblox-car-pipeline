@@ -38,6 +38,7 @@ Ground.SURFACES = {
 	grass = { marks = { "rut", "torn" }, air = { { "dust", function(w) return rolling(5, 30)(w) * .22 + hard(w) * .5 end } } },
 	dirt = { marks = { "rut", "torn" }, air = { { "dust", function(w) return rolling(2, 22)(w) * .5 + hard(w) * .6 end } } },
 	wet = { marks = { "damp" }, air = { { "spray", function(w) return clamp(rolling(3, 26)(w) + hard(w) * .5, 0, 1) end } } },
+	snow = { marks = { "rut" }, air = { { "spray", function(w) return rolling(3, 26)(w) * .6 + hard(w) * .4 end } } },
 	ice = { marks = { "damp" }, air = { { "spray", function(w) return hard(w) * .4 end } } },
 }
 function Ground.of(surf) return Ground.SURFACES[surf and surf.name or "road"] or Ground.SURFACES.road end

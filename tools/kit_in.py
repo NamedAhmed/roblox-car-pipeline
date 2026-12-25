@@ -1,5 +1,5 @@
 """python tools/kit_in.py facts|up|bring [car ...]   cars made with car_kit.py, after tools/kit_out.py has written art/<car>/
-facts  src/kit/vehicles/<Id>.luau, src/kit/Parts<Id>.luau and the rows in src/kit/KitCars.luau. One line per car in CARS below, everything else is measured
+facts  src/kit/vehicles/<Id>.luau, src/kit/Parts<Id>.luau and the rows in src/kit/cars. One line per car in CARS below, everything else is measured
 up     texture sheets to Roblox (needs: python -m http.server 8792 in art/skyline/up)      bring  the body into ReplicatedStorage.CarBodies. Both in Edit mode"""
 import sys,json,os; H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); os.chdir(H+'/..')
 import car_set,car_out
@@ -60,7 +60,7 @@ return {{
 }}
 '''); r,gg,b=c['paint']; snd=f'sound = "{c["sound"]}", ' if c.get('sound') else ''
         rows.append(f'''	{{ id = "{Id}", spec = "{Id}", body = "{n}", parts = "Parts{Id}", style = "{c['style']}", {snd}paint = Color3.fromRGB({r}, {gg}, {b}) }},''')
-    open('src/kit/KitCars.luau','w',newline='\n').write('-- Written by tools/kit_in.py: the cars made from scratch, in the order of the number keys.\nreturn {\n'+'\n'.join(rows)+'\n}\n'); print(len(rows),'rows')
+    open('src/kit/cars','w',newline='\n').write('-- Written by tools/kit_in.py: the cars made from scratch, in the order of the number keys.\nreturn {\n'+'\n'.join(rows)+'\n}\n'); print(len(rows),'rows')
 if __name__=='__main__':
     step,names=sys.argv[1],sys.argv[2:] or ORDER
     if step=='ground': # world/testground.luau into the open place

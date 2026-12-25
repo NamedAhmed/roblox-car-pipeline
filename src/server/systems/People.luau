@@ -156,7 +156,8 @@ local function door(p)
 	local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 	if not r then return end
 	local car, what = Seats.choose(api.folder, api.Sim.specs, r.Position)
-	if what == "Boot" then open(car, "Boot", (car:GetAttribute("Open_Boot") or 0) > .5 and 0 or 1)
+	if what == "Push" then return -- held down, see systems/Recover
+	elseif what == "Boot" then api.systems.Trunk.toggle(car)
 	elseif car then enter(p, car, what) end
 end
 -- jumping onto the back lets you ride there
@@ -167,7 +168,7 @@ local function board(p, st)
 	if seat or not r or h.Health <= 0 or os.clock() - st.off < 1.2 then return end
 	for _, c in api.folder:GetChildren() do
 		local root = c.PrimaryPart
-		if root and (root.Position - r.Position).Magnitude < 18 and (c:GetAttribute("Open_Boot") or 0) < .3 and root.CFrame.UpVector.Y > .6 then
+		if root and (root.Position - r.Position).Magnitude < 18 and not c:GetAttribute("TrunkOpen") and root.CFrame.UpVector.Y > .6 then
 			local look = Config.byId[c:GetAttribute("Look")]
 			local at = root.CFrame:PointToObjectSpace(r.Position)
 			local feet = at.Y - h.HipHeight - r.Size.Y / 2

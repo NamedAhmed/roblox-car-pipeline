@@ -312,7 +312,7 @@ function People.update(dt)
 		local r = not R and me.Character and me.Character:FindFirstChild("HumanoidRootPart")
 		if r then
 			local car, what = Seats.choose(workspace.Cars, api.Sim.specs, r.Position)
-			if car then People.near = what == "Boot" and ((car:GetAttribute("Open_Boot") or 0) > .5 and "F  Close the boot" or "F  Open the boot") or what == "DriverSeat" and "F  Drive the " .. car.Name or "F  Get in" end
+			if car then People.near = what == "Push" and "Hold F  Push it over" or what == "Boot" and (car:GetAttribute("TrunkOpen") and "F  Close the " or "F  Open the ") .. Config.byId[car:GetAttribute("Look")].trunk.label or what == "DriverSeat" and "F  Drive the " .. car.Name or "F  Get in" end
 		end
 		local touch = UIS.PreferredInput == Enum.PreferredInput.Touch
 		People.gui.Enabled = touch

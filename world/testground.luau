@@ -16,7 +16,12 @@ local flat = CFrame.new
 
 -- one bay per car, in the order of the number keys, noses towards the pad
 local cars = {}
-for id in game.ReplicatedStorage.CarKit.KitCars.Source:gmatch('id = "(%w+)"') do table.insert(cars, id) end
+do
+	local rows = {}
+	for _, m in game.ReplicatedStorage.CarKit.cars:GetChildren() do table.insert(rows, { m.Name, tonumber(m.Source:match("order = (%d+)")) or 99 }) end
+	table.sort(rows, function(a, b) return a[2] < b[2] end)
+	for n, r in rows do if n <= 10 then table.insert(cars, r[1]) end end
+end
 local spots = W.Spots
 if not spots:GetAttribute("Moved") then for n = 5, 1, -1 do spots[tostring(n)].Name = tostring(n + #cars) end spots:SetAttribute("Moved", true) end
 for n, id in cars do

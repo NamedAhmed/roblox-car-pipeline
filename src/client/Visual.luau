@@ -64,9 +64,10 @@ function Visual.add(car)
 		local hub = anchor("Move" .. name)
 		local home = CFrame.new(d.pivot * k)
 		hub.CFrame = home
-		local h = { hub = hub, home = home, axis = d.axis and d.axis.Unit, slide = d.slide and d.slide * k, open = math.rad(d.open or 0), speed = d.speed or 2.4, now = 0, want = car:GetAttribute("Open_" .. name) or 0 }
+		local key = d.joint and "Rig_" .. d.joint or "Open_" .. name
+		local h = { hub = hub, home = home, joint = d.joint ~= nil, axis = d.axis and d.axis.Unit, slide = d.slide and d.slide * k, open = math.rad(d.open or 0), speed = d.speed or 2.4, now = 0, want = car:GetAttribute(key) or 0 }
 		v.moving[name] = h
-		car:GetAttributeChangedSignal("Open_" .. name):Connect(function() h.want = car:GetAttribute("Open_" .. name) or 0 end)
+		car:GetAttributeChangedSignal(key):Connect(function() h.want = car:GetAttribute(key) or 0 end)
 	end
 	for name, h in v.moving do -- a door window hangs on its door
 		local on = look.moving[name].on
@@ -117,7 +118,7 @@ local function moveParts(dt, v)
 	for name, h in v.moving do
 		local d = h.want - h.now
 		if d ~= 0 then
-			h.now = math.abs(d) < .002 and h.want or h.now + math.clamp(d * (1 - math.exp(-9 * dt)), -h.speed * dt, h.speed * dt)
+			h.now = math.abs(d) < .002 and h.want or h.now + (h.joint and d * (1 - math.exp(-18 * dt)) or math.clamp(d * (1 - math.exp(-9 * dt)), -h.speed * dt, h.speed * dt))
 			h.weld.C0 = h.home * (h.slide and CFrame.new(h.slide * h.now) or CFrame.fromAxisAngle(h.axis, h.open * h.now))
 		end
 	end

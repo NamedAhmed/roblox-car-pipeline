@@ -9,7 +9,7 @@ local Harm = {}
 
 -- One row per kind of part. A mesh with the attribute Part = "DoorFL" uses the row whose name it starts with (the longest one wins).
 -- A car changes any of it in its Config row: damage = { Door = { off = 40 }, BumperR = { hang = 5 } }.
--- scuff, bent, hang, off: how much it has taken when that stage starts (10 = one straight 50 km/h crash). Leave a stage out and it never happens.
+-- scuff, bent, hang, off: how much it has taken when that stage starts (15 = one straight 50 km/h crash, 3 = a parking bump at 10). Leave a stage out and it never happens.
 -- hinge: the edge it swings on when loose, -1 to 1 across the part. axis: what it turns about, so that a positive angle opens it.
 -- by: "part" mirrors hinge and axis for the left side, "hit" hangs it from the side that was not hit. swing: degrees it can move, ground = until it touches the road.
 -- pop: degrees it stands open once it is bent. heavy: kg when it lies in the road. wind: how much the air grabs it. shock: also feels a very hard crash from anywhere.
@@ -110,7 +110,7 @@ end
 
 -- how deep a hit bends metal
 function Harm.depth(h)
-	return h.s < 1.6 and 0 or min(.6, .052 * (h.s - 1.5) ^ .76 * (1.25 - .35 * min(1, h.w / .6)))
+	return h.s < .6 and 0 or min(.6, .046 * (h.s - .5) ^ .76 * (1.25 - .35 * min(1, h.w / .6)))
 end
 -- The bend one hit makes, as a function of a point: how far that point moves, and how scraped it is (0 to 1). Same answer on every device.
 -- Points in front of the dent plane are pushed back onto it, the metal behind is squashed up, and it folds in ridges as it goes.
